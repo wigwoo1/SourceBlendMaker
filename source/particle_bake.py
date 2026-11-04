@@ -1370,7 +1370,8 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                             first=evaluate_birth(birth,0.,lifetime)[0]
                             next_offset=evaluate_birth(birth,.001,lifetime)[0]
                             physics_births[birth.index]={'position':list(positions[birth.index]+first),
-                                'velocity':list((next_offset-first)/.001),'radius':abs(initial_radius*scale)}
+                                'velocity':list((next_offset-first)/.001),'radius':abs(initial_radius*scale),
+                                'birth_time':float(birth.time),'simulation_time':float(birth.simulation_time)}
                             set_time(float(time))
                         physics_samples.append({'birth':birth.index,'age':age,
                             **physics_births[birth.index],'center':list(source_center),
@@ -1435,7 +1436,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                 from particle_identity import tag
                 tag(obj,definition)
                 if physics_capture is not None and physics_samples:
-                    physics_capture.add(obj,str(system.id)+':'+str(definition.get('instance_id') if definition.get('instance_id') is not None else definition['name'])+':'+str(definition.get('renderer_pass_index',0)),physics_samples)
+                    physics_capture.add(obj,str(system.id)+':'+str(definition.get('instance_id') if definition.get('instance_id') is not None else definition['name'])+':'+str(definition.get('renderer_pass_index',0)),physics_samples,clock=segments)
                 if definition.get('renderer_pass_count',1)>1:
                     obj['sfm_particle_renderer_pass']=definition['renderer_pass_index']
                     obj['sfm_particle_renderer_function']=config['renderer']

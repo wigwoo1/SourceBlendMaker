@@ -1,7 +1,7 @@
 """Static, double-sided triangle surfaces for optional Blender physics.
 
 Sweeps a sphere against triangle faces, finite edges and vertices. Surfaces
-are shells, not inferred closed solid volumes. Not yet enabled in conversion.
+are shells, not inferred closed solid volumes. Used by optional sprite physics conversion.
 """
 import math
 from particle_physics import _vector

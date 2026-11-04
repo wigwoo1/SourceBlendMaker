@@ -1233,10 +1233,10 @@ def convert(job):
         if physics_capture is not None:
             from particle_physics_scene import apply as apply_added_physics
             event('particles','Applying added particle physics to '+shot.element.name)
-            physics_report=apply_added_physics(physics_capture,scene,added_physics_settings(job),progress=lambda message:event('particles',message))
+            physics_report=apply_added_physics(physics_capture,scene,added_physics_settings(job),progress=lambda message:event('particles',message),moving=bool(job.get('particle_physics_moving',False)),shot_start=shot.start,fps=session.fps)
             physics_report['shot']=shot.element.name
             REPORT.setdefault('added_particle_physics',[]).append(physics_report)
-            warn('Added particle physics is experimental: supported sprites use constant birth radius and gravity in place of source motion after birth. Static mesh surfaces only; moving colliders are excluded. Editable data and a manual rebake script are saved in the blend.')
+            warn('Added particle physics is experimental: supported sprites use constant birth radius and gravity in place of source motion after birth. Mesh surfaces and optional linear translations only; exclusions and clock restrictions are reported. Editable data and a manual rebake script are saved in the blend.')
             if not physics_report['applied']:
                 REPORT['unsupported'].append('Added particle physics '+shot.element.name+': '+physics_report.get('reason','not applied'))
             if physics_report['excluded_colliders']:

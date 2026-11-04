@@ -17,6 +17,8 @@ def settings(job):
 
 def gui_job(app):
     enabled=getattr(app,'particle_physics_enabled',None)
+    moving=getattr(app,'particle_physics_moving',None)
     fields=getattr(app,'particle_physics_fields',{})
     return {'particle_physics_enabled':enabled.get() if enabled is not None else False,
+            'particle_physics_moving':moving.get() if moving is not None else False,
             **{'particle_physics_'+key:fields[key].get().strip() if key in fields else value for key,value in DEFAULTS.items()}}

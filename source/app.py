@@ -123,6 +123,7 @@ class App:
         self.particle_light_gain=tk.StringVar(value=str(settings.get('particle_light_gain',1.)))
         self.particle_frame_step=tk.StringVar(value=str(settings.get('particle_frame_step',1)))
         self.particle_physics_enabled=tk.BooleanVar(value=bool(settings.get('particle_physics_enabled',False)))
+        self.particle_physics_moving=tk.BooleanVar(value=bool(settings.get('particle_physics_moving',False)))
         self.particle_physics_fields={key:tk.StringVar(value=str(settings.get('particle_physics_'+key,value))) for key,value in PHYSICS_DEFAULTS.items()}
         self.animation_keyframe_fps=tk.StringVar(value=str(settings.get('animation_keyframe_fps',0)))
         self.flex_unlocker=tk.BooleanVar(value=bool(settings.get('flex_unlocker',False)))
@@ -164,7 +165,8 @@ class App:
         for key,label in (('gravity','Gravity'),('bounce','Bounce (0–1)'),('friction','Friction (0–1)'),('radius_scale','Collision size multiplier')):
             ttk.Label(physicsvalues,text=label).pack(side='left',padx=(0,4))
             ttk.Entry(physicsvalues,textvariable=self.particle_physics_fields[key],width=7).pack(side='left',padx=(0,10))
-        ttk.Label(physicsrow,text='Off by default. Replaces supported sprite motion after birth. Collides with static meshes; animated colliders are excluded and reported. Saves editable rebake data, increasing file size. Trails, ropes, maintained-count effects and movement locks are not supported yet.',style='Small.TLabel',wraplength=700).pack(anchor='w',padx=(24,0))
+        ttk.Checkbutton(physicsrow,text='Include linearly translating colliders (experimental)',variable=self.particle_physics_moving).pack(anchor='w',padx=(24,0))
+        ttk.Label(physicsrow,text='Off by default. Replaces supported sprite motion after birth and saves editable rebake data. Static meshes by default; optional linear translations require an unpaused 1x particle clock. Rotating/deforming colliders, trails, ropes, maintained-count effects and movement locks are not supported yet. Physics adds bake time and file size.',style='Small.TLabel',wraplength=700).pack(anchor='w',padx=(24,0))
         ttk.Label(keyframerow,text='Animation keyframe rate (FPS)').pack(side='left')
         ttk.Entry(keyframerow,textvariable=self.animation_keyframe_fps,width=8).pack(side='left',padx=8)
         ttk.Label(keyframerow,text='0 keeps every key. For example, 30 reduces 60 FPS model motion and facial keys to about 30 FPS; Blender interpolates between them while the timeline stays at the source FPS. Particle bakes are unaffected.',style='Small.TLabel',wraplength=600).pack(side='left')

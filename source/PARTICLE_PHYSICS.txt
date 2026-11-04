@@ -1,3 +1,39 @@
+SourceBlendMaker 0.28.55 update - optional translating colliders
+
+Enable added gravity/bouncing first, then optionally check "Include linearly
+translating colliders". It is off by default. Static-only mode still works
+as described below. Moving mode includes eligible location animation, including
+translation inherited from parents with constant rotation and scale.
+
+Restrictions: location keys must use LINEAR interpolation. Animated rotation,
+scale, deformation, drivers, constraints, NLA and nonlinear/discontinuous
+motion are excluded and reported. Particle simulation must remain unpaused
+at 1x speed, and birth times must lie within saved clock history. Paused or
+sped-up clocks are saved but rejected for moving collisions. Disable the
+moving option to use static-only physics with those effects.
+
+Translation is approximated as linear within each 120 Hz sweep interval.
+Position keys with sharp changes between simulation samples may differ from
+continuous motion. Rotating/deforming collider support remains unfinished.
+Repeated collider poses are cached across particle births. Constant baked
+actions do not turn an otherwise static mesh into a moving collider.
+
+Rebaking uses the same instructions below. Reconvert older files with 0.28.55
+to export birth/clock metadata and include eligible moving collider names.
+Old static physics data remains readable. If a selected collider gains
+unsupported motion, the saved script rejects it and preserves prior geometry.
+
+Verification: 933 unit tests passed, 50 native-only tests skipped. Native
+animated-floor binding used a shot starting at 10 seconds, two imported sprite
+births, two impacts and 241 shared pose evaluations. Final heights matched an
+independent calculation. Scene time was restored; saved/reopened portable
+rebaking reproduced results with external converter modules excluded. Adding
+rotation afterward was rejected without changing particle geometry. These
+are controlled native tests, not full-session or SFM visual-parity claims.
+Installed-particle output coverage remains 36.17%, 3605 variants unresolved.
+
+Historical 0.28.54 static-mode instructions and evidence:
+
 SourceBlendMaker 0.28.54 - experimental added particle physics
 
 Leave "Add gravity and bouncing to supported particle sprites" off to retain
