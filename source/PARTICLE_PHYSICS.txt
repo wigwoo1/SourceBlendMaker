@@ -1,0 +1,55 @@
+SourceBlendMaker 0.28.54 - experimental added particle physics
+
+Leave "Add gravity and bouncing to supported particle sprites" off to retain
+normal conversion. Enable it to replace supported sprites' motion after birth
+with their estimated initial velocity, constant gravity, and mesh collisions.
+This is an additional effect, not SFM simulation matching.
+
+Gravity: acceleration in Blender units per second squared; -9.81 falls down.
+Bounce: 0 stops normal motion on contact; 1 gives an elastic normal bounce.
+Friction: 0 retains tangential motion; 1 removes it at each impact.
+Collision size multiplier: scales the constant birth radius. Lower it if
+large transparent sprites collide too early. 0 treats centers as points.
+
+Static visible mesh surfaces are selected automatically, including maps.
+Objects with animation, drivers, constraints or potentially animated modifiers
+are excluded and listed in the conversion report. Particle geometry and volume
+helpers do not become colliders. Meshes are treated as two-sided surfaces,
+not inferred solid interiors. Moving and deforming colliders are not supported.
+
+Supported ordinary sprite bakes retain their colors, UVs, materials, lifetime
+and frame visibility. Movement locks, plane constraints, trails, ropes and
+maintained-count effects are not captured. Source collision constraints may
+still prevent unsupported effects from baking; this option does not enable
+every missing particle. Check added_particle_physics and unsupported entries
+in the conversion report. A failed physics pass preserves original geometry.
+
+EDIT AND REBAKE IN BLENDER (without converting the DMX again)
+1. Select the individual shot scene using Blender's scene dropdown.
+2. Select "SFM Particle Physics" in the Outliner. In Object Properties,
+   expand Custom Properties and change gravity, bounce, friction or radius_scale.
+3. Open the Scripting workspace. In its Text Editor dropdown, select the
+   text named after your shot ending in "REBAKE PARTICLE PHYSICS.py".
+4. Click Run Script (the play triangle in the Text Editor), then play the shot.
+
+Original geometry and physics source data are stored in the blend; rebaking
+replaces previous displacement rather than accumulating it. Keep these text
+blocks and frame meshes. The settings object's colliders property is a JSON
+list of collider object names; leave it unchanged unless editing that list.
+If you animate a selected collider later, rebaking rejects it instead of
+silently using a frozen pose. No script auto-execution is enabled. To restore
+the original SFM motion, reconvert with added physics disabled.
+
+Cost: fixed 120 Hz motion integration and swept-sphere mesh tests can be slow.
+Editable source geometry increases blend size. Particle bake sampling still
+controls visible frame meshes; it does not lower the physics simulation rate.
+
+Verification: 914 unit tests passed, 50 native-only skipped. Controlled native
+particle-baker test: two sprites, 60 frame meshes, impact and rebake tests,
+materials/UVs/colors retained, failed rebake leaves geometry unchanged, saved
+file reopens and rebakes from embedded code. Short existing water-splash DMX
+worker run: 419 bodies, 56 meshes, no worker errors; 20 saved samples matched
+an independent ballistic calculation. That worker fixture had no impacts.
+Static mesh tests matched 300 Blender rays and 30 converted-map contacts.
+This is not full-session validation or exact SFM visual parity. Installed
+particle output coverage remains 36.17%, with 3605 unresolved variants.

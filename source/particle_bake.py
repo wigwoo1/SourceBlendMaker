@@ -452,7 +452,7 @@ def appearance(definition,age,lifetime,radius,fade_durations=None,allow_signed_r
             elif int(p.get('oscillation field',7))==7:alpha=min(1.,max(0.,alpha+delta))
     return radius,alpha
 
-def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_factory,scale=.0254,progress=None,experimental_decay=False,experimental_pull=False,experimental_spline=False,experimental_partial_lock=False,collision_trace=None,tint_provider=None,model_factory=None,simulation_contexts=None,retain_leaf_contexts=True,development_pull_lock=False,development_noise=False,particle_frame_step=1):
+def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_factory,scale=.0254,progress=None,experimental_decay=False,experimental_pull=False,experimental_spline=False,experimental_partial_lock=False,collision_trace=None,tint_provider=None,model_factory=None,simulation_contexts=None,retain_leaf_contexts=True,development_pull_lock=False,development_noise=False,particle_frame_step=1,physics_capture=None):
     import bpy
     from mathutils import Vector
     parent_segments=shot_segments(shot,system,shot.start,shot.start+shot.duration)
@@ -1204,7 +1204,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                 continue
             color=definition['parameters'].get('color',[255,255,255,255])
             rgb=[c/255/12.92 if c/255<=.04045 else ((c/255+.055)/1.055)**2.4 for c in color[:3]]
-            meshes=0;quads=0;nondegenerate_faces=0
+            meshes=0;quads=0;nondegenerate_faces=0;physics_births={}
             decay=next((m['parameters'] for m in enabled(definition,'operators') if m['function']=='Lifespan Decay'),None)
             if experimental_decay and decay is not None:
                 particle_samples=((i,frame,time,None) for i,(frame,time) in enumerate(zip(particle_frames,particle_seconds)))
@@ -1231,6 +1231,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     normal=Vector(upright_normal(scene.camera.matrix_world.translation))
                 if config['orientation']==2:normal=orientation_rotation@Vector((0,0,1)) if orientation_rotation else Vector((0,0,1))
                 vertices=[];faces=[];colors=[];outline_colors=[];uv_coordinates=[];rope_points=[];rope_widths=[];rope_colors=[]
+                physics_samples=[]
                 dual_uvs={};dual_blends=[[],[]]
                 if config.get('dual_sequence'):
                     from particle_dual_sequence_material import UV_NAMES
@@ -1361,6 +1362,19 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                         else:vertices.extend(world_corners(center,r,theta))
                     else:vertices.extend((center-x-y,center+x-y,center+x+y,center-x+y))
                     faces.append(tuple(range(index,index+4)))
+                    if physics_capture is not None and not locked_control and not plane_controls and config['renderer'] not in ('render_rope','render_sprite_trail'):
+                        # Preserve initial world motion and each birth's identity;
+                        # a later opt-in physics pass only moves these quads.
+                        # Finite difference estimates initial source velocity.
+                        if birth.index not in physics_births:
+                            first=evaluate_birth(birth,0.,lifetime)[0]
+                            next_offset=evaluate_birth(birth,.001,lifetime)[0]
+                            physics_births[birth.index]={'position':list(positions[birth.index]+first),
+                                'velocity':list((next_offset-first)/.001),'radius':abs(initial_radius*scale)}
+                            set_time(float(time))
+                        physics_samples.append({'birth':birth.index,'age':age,
+                            **physics_births[birth.index],'center':list(source_center),
+                            'vertices':list(range(index,index+4))})
                     from particle_sprite_state import sprite_uvs
                     # SpriteCard consumes yaw in its vertex math; the traced CPU
                     # upright/ground paths ignore yaw. Preserve the prior UV
@@ -1420,6 +1434,8 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                 obj['sfm_baked_particle_effect']=definition['name'];obj['sfm_baked_frame']=int(frame)
                 from particle_identity import tag
                 tag(obj,definition)
+                if physics_capture is not None and physics_samples:
+                    physics_capture.add(obj,str(system.id)+':'+str(definition.get('instance_id') if definition.get('instance_id') is not None else definition['name'])+':'+str(definition.get('renderer_pass_index',0)),physics_samples)
                 if definition.get('renderer_pass_count',1)>1:
                     obj['sfm_particle_renderer_pass']=definition['renderer_pass_index']
                     obj['sfm_particle_renderer_function']=config['renderer']
@@ -1428,6 +1444,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     curves.add(attribute,[0,int(frame),particle_next_frames[int(frame)]],[True,False,True],interpolation='CONSTANT')
                 meshes+=1;quads+=len(faces)
             fade_values=[value for birth in fades.values() for value in birth.values()]
+            if physics_capture is not None:record['physics_capture_births']=len(physics_births)
             record.update(rendered=True,approximate=True,births=len(births),frame_meshes=meshes,total_quads=quads,lifetime_range=config['lifetime_range'],radius_range=config['radius_range'],
                           sampled_fade_duration_range=[min(fade_values),max(fade_values)] if fade_values else None,
                           depth_separation=('minimal camera-axis epsilon for SpriteCard modes 0/1; ground-axis epsilon for mode 2; actual tilted plane normal is not used'

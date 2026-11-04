@@ -2,7 +2,7 @@
 
 Windows GUI for converting saved Source Filmmaker DMX sessions into Blender projects.
 
-Current verified Windows build: **0.28.53**. Download the Windows ZIP from [Releases](https://github.com/wigwoo1/SourceBlendMaker/releases/latest). Extract the entire folder and run `SourceBlendMaker.exe`.
+Current verified Windows build: **0.28.54**. Download the Windows ZIP from [Releases](https://github.com/wigwoo1/SourceBlendMaker/releases/latest). Extract the entire folder and run `SourceBlendMaker.exe`.
 
 ## Features
 
@@ -10,6 +10,7 @@ Current verified Windows build: **0.28.53**. Download the Windows ZIP from [Rele
 - Individual shot scenes and a continuous master timeline.
 - Batch conversion, folder queues, live console output and project packing.
 - Animation keyframe sampling with interpolation while retaining playback frame rate.
+- Optional experimental sprite gravity and bouncing against static meshes, with portable manual rebaking inside Blender. See [physics instructions](source/PARTICLE_PHYSICS.txt) for limitations.
 - Particle conversion with explicit experimental options and a scanner that identifies authored particle features, including child effects.
 
 ## Status and limitations
@@ -18,7 +19,7 @@ This is an actively developed converter. Source shaders, particles, timing, ligh
 
 Recorded installed-particle output coverage is 36.17%, with 3,605 unresolved definition variants (3,077 built-in). This measures recorded output outcomes, not exact SFM visual matching or overall project completion.
 
-Version 0.28.53 verification: 893 unit tests passed; 50 native-only tests skipped. Spatial filtering returned identical results for 1,200 actual-map collision queries (753 hits), with a 7.1x isolated query speedup; overall conversion speed was not measured. Packaged GUI startup and release integrity passed. Original project map validation covered 17 static brush entities (1,440 brushes); the original snow definition passed a synthetic-floor Blender bake and save/reopen test. Session-model collision remains unsupported; this is not full-session validation.
+Version 0.28.54 verification: 914 unit tests passed, 50 native-only tests skipped. Controlled native physics tests cover impacts, preserved appearance, repeat rebakes, save/reopen and rejecting animated colliders. A short existing DMX worker run applied physics to 419 bodies across 56 meshes with no worker errors; 20 saved samples matched independent ballistic calculations. That worker fixture had no impacts and retained pre-existing unsupported effects. Packaged GUI startup and release integrity passed.
 
 ## Assets and dependencies
 
@@ -28,7 +29,7 @@ The project uses a modified vendored copy of [SourceIO](https://github.com/REDxE
 
 ## Source and building
 
-The current application, tests, required data and vendored dependencies are in `source/`. The snapshot matches version 0.28.53. `SOURCE_MANIFEST.json` records each published source file's SHA-256.
+The current application, tests, required data and vendored dependencies are in `source/`. The snapshot matches version 0.28.54. `SOURCE_MANIFEST.json` records each published source file's SHA-256.
 
 To run from source on Windows, install Python 3.12 with Tcl/Tk and Blender 5.2, then run `python source/app.py`. Select your local Blender executable and SFM installation in the GUI.
 

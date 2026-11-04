@@ -1194,6 +1194,10 @@ def convert(job):
                 collision_report={'shot':shot.element.name,'production_enabled':False,'reason':str(exc)}
                 warn('Particle trace collision unavailable: '+str(exc))
             REPORT.setdefault('particle_collision',[]).append(collision_report)
+        from particle_physics_capture import Capture as PhysicsCapture
+        from particle_physics_options import settings as added_physics_settings
+        physics_capture=PhysicsCapture() if job.get('particle_physics_enabled',False) else None
+        if physics_capture is not None:added_physics_settings(job)
         for dag,descriptor,text in pending_particles:
             bake_started=time.perf_counter()
             try:
@@ -1208,7 +1212,7 @@ def convert(job):
                             tint_report={'map':shot.map,'available':False,'reason':str(exc)}
                             warn('Particle tint unavailable: '+str(exc))
                 if collision_report is not None and collision_required([descriptor]):descriptor['collision_scene']=collision_report
-                descriptor['bake']=bake_particles(dag,descriptor,shot,scene,frames,seconds,session.fps,assets.particle_materials,Curves,SCALE,progress=lambda message:event('particles',message),experimental_decay=bool(job.get('experimental_delayed_decay',False)),experimental_pull=bool(job.get('experimental_pull',False)),experimental_spline=bool(job.get('experimental_spline',False)),experimental_partial_lock=bool(job.get('experimental_partial_lock',False)),collision_trace=collision_trace,tint_provider=tint_provider,model_factory=model_factory,simulation_contexts={} if job.get('experimental_parent',False) else None,retain_leaf_contexts=False,development_pull_lock=bool(job.get('experimental_pull_lock',False)),development_noise=bool(job.get('experimental_noise',False)),particle_frame_step=int(job.get('particle_frame_step',1)))
+                descriptor['bake']=bake_particles(dag,descriptor,shot,scene,frames,seconds,session.fps,assets.particle_materials,Curves,SCALE,progress=lambda message:event('particles',message),experimental_decay=bool(job.get('experimental_delayed_decay',False)),experimental_pull=bool(job.get('experimental_pull',False)),experimental_spline=bool(job.get('experimental_spline',False)),experimental_partial_lock=bool(job.get('experimental_partial_lock',False)),collision_trace=collision_trace,tint_provider=tint_provider,model_factory=model_factory,simulation_contexts={} if job.get('experimental_parent',False) else None,retain_leaf_contexts=False,development_pull_lock=bool(job.get('experimental_pull_lock',False)),development_noise=bool(job.get('experimental_noise',False)),particle_frame_step=int(job.get('particle_frame_step',1)),physics_capture=physics_capture)
                 if tint_report is not None:
                     descriptor['tint_lighting']={**tint_report,'available':tint_provider is not None,
                         'lighting_queries':len(tint_provider.query_records) if tint_provider else 0,
@@ -1226,6 +1230,21 @@ def convert(job):
                 for record in descriptor['bake']:
                     if not particle_converted(record):REPORT['unsupported'].append(f'Particle effect {record["effect"]}: {record.get("reason","not converted")}')
             except Exception as exc:REPORT['errors'].append(f'Particle bake {dag.name}: {exc}')
+        if physics_capture is not None:
+            from particle_physics_scene import apply as apply_added_physics
+            event('particles','Applying added particle physics to '+shot.element.name)
+            physics_report=apply_added_physics(physics_capture,scene,added_physics_settings(job),progress=lambda message:event('particles',message))
+            physics_report['shot']=shot.element.name
+            REPORT.setdefault('added_particle_physics',[]).append(physics_report)
+            warn('Added particle physics is experimental: supported sprites use constant birth radius and gravity in place of source motion after birth. Static mesh surfaces only; moving colliders are excluded. Editable data and a manual rebake script are saved in the blend.')
+            if not physics_report['applied']:
+                REPORT['unsupported'].append('Added particle physics '+shot.element.name+': '+physics_report.get('reason','not applied'))
+            if physics_report['excluded_colliders']:
+                warn('Added particle physics excluded '+str(len(physics_report['excluded_colliders']))+' potentially animated collider mesh(es); see added_particle_physics in the report.')
+            for dag,descriptor,text in pending_particles:
+                skipped=[record['effect'] for record in descriptor.get('bake',[]) if record.get('rendered') and not record.get('no_visual_expected') and not record.get('physics_capture_births')]
+                if skipped:
+                    REPORT['unsupported'].append('Added physics not supported for: '+', '.join(skipped))
         if job.get('experimental_refraction'):
             refraction_objects=[obj for obj in scene.objects if obj.get('sfm_baked_frame') is not None and len(obj.data.materials)==1 and obj.data.materials[0].get('sfm_refraction_experimental')]
             if refraction_objects:

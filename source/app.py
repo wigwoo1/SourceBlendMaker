@@ -14,6 +14,7 @@ import tkinter as tk
 from tkinter import ttk,filedialog,messagebox
 from session import Session
 from animation_sampling import parse_target_fps
+from particle_physics_options import DEFAULTS as PHYSICS_DEFAULTS,gui_job as physics_gui_job,settings as physics_settings
 
 APP=Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
 CONFIG=Path(os.getenv('LOCALAPPDATA',str(Path.home())))/'SourceBlendMaker'/'settings.json'
@@ -45,6 +46,7 @@ def detect_blender():
 
 
 def validate(job):
+    physics_settings(job)
     gain=float(job.get('light_gain',10.))
     if not 0<gain<=1000:raise ValueError('Light brightness multiplier must be greater than 0 and at most 1000.')
     particle_gain=float(job.get('particle_light_gain',1.))
@@ -120,6 +122,8 @@ class App:
         self.light_gain=tk.StringVar(value=str(settings.get('light_gain',10.)))
         self.particle_light_gain=tk.StringVar(value=str(settings.get('particle_light_gain',1.)))
         self.particle_frame_step=tk.StringVar(value=str(settings.get('particle_frame_step',1)))
+        self.particle_physics_enabled=tk.BooleanVar(value=bool(settings.get('particle_physics_enabled',False)))
+        self.particle_physics_fields={key:tk.StringVar(value=str(settings.get('particle_physics_'+key,value))) for key,value in PHYSICS_DEFAULTS.items()}
         self.animation_keyframe_fps=tk.StringVar(value=str(settings.get('animation_keyframe_fps',0)))
         self.flex_unlocker=tk.BooleanVar(value=bool(settings.get('flex_unlocker',False)))
         self.open_master_timeline=tk.BooleanVar(value=bool(settings.get('open_master_timeline',False)))
@@ -154,6 +158,13 @@ class App:
         ttk.Combobox(samplingrow,textvariable=self.particle_frame_step,values=('1','2','4','8'),state='readonly',width=5).pack(side='left',padx=8)
         ttk.Label(samplingrow,text='Frames between particle samples. 1 keeps every frame; larger steps bake faster but hold sprites between samples.',style='Small.TLabel',wraplength=600).pack(side='left')
         keyframerow=ttk.Frame(frame);keyframerow.pack(fill='x',before=assetrow,pady=5)
+        physicsrow=ttk.Frame(frame);physicsrow.pack(fill='x',before=keyframerow,pady=5)
+        ttk.Checkbutton(physicsrow,text='Add gravity and bouncing to supported particle sprites (experimental)',variable=self.particle_physics_enabled).pack(anchor='w')
+        physicsvalues=ttk.Frame(physicsrow);physicsvalues.pack(anchor='w',padx=(24,0))
+        for key,label in (('gravity','Gravity'),('bounce','Bounce (0–1)'),('friction','Friction (0–1)'),('radius_scale','Collision size multiplier')):
+            ttk.Label(physicsvalues,text=label).pack(side='left',padx=(0,4))
+            ttk.Entry(physicsvalues,textvariable=self.particle_physics_fields[key],width=7).pack(side='left',padx=(0,10))
+        ttk.Label(physicsrow,text='Off by default. Replaces supported sprite motion after birth. Collides with static meshes; animated colliders are excluded and reported. Saves editable rebake data, increasing file size. Trails, ropes, maintained-count effects and movement locks are not supported yet.',style='Small.TLabel',wraplength=700).pack(anchor='w',padx=(24,0))
         ttk.Label(keyframerow,text='Animation keyframe rate (FPS)').pack(side='left')
         ttk.Entry(keyframerow,textvariable=self.animation_keyframe_fps,width=8).pack(side='left',padx=8)
         ttk.Label(keyframerow,text='0 keeps every key. For example, 30 reduces 60 FPS model motion and facial keys to about 30 FPS; Blender interpolates between them while the timeline stays at the source FPS. Particle bakes are unaffected.',style='Small.TLabel',wraplength=600).pack(side='left')
@@ -403,7 +414,7 @@ class App:
         for i in reversed(self.asset_list.curselection()):del self.extra[i]
         self.update_extra()
 
-    def job(self):return {**{k:v.get().strip() for k,v in self.fields.items()},'extra_assets':self.extra.copy(),'light_gain':self.light_gain.get().strip(),'particle_light_gain':self.particle_light_gain.get().strip(),'particle_frame_step':int(self.particle_frame_step.get()),'animation_keyframe_fps':self.animation_keyframe_fps.get().strip(),'flex_unlocker':self.flex_unlocker.get(),'open_master_timeline':self.open_master_timeline.get(),'experimental_refraction':self.experimental_refraction.get(),'experimental_delayed_decay':self.experimental_delayed_decay.get(),'experimental_pull':self.experimental_pull.get(),'experimental_spline':self.experimental_spline.get(),'experimental_partial_lock':self.experimental_partial_lock.get(),'experimental_tint':self.experimental_tint.get(),'experimental_parent':self.experimental_parent.get(),'experimental_pull_lock':self.experimental_pull_lock.get(),'experimental_noise':self.experimental_noise.get()}
+    def job(self):return {**physics_gui_job(self),**{k:v.get().strip() for k,v in self.fields.items()},'extra_assets':self.extra.copy(),'light_gain':self.light_gain.get().strip(),'particle_light_gain':self.particle_light_gain.get().strip(),'particle_frame_step':int(self.particle_frame_step.get()),'animation_keyframe_fps':self.animation_keyframe_fps.get().strip(),'flex_unlocker':self.flex_unlocker.get(),'open_master_timeline':self.open_master_timeline.get(),'experimental_refraction':self.experimental_refraction.get(),'experimental_delayed_decay':self.experimental_delayed_decay.get(),'experimental_pull':self.experimental_pull.get(),'experimental_spline':self.experimental_spline.get(),'experimental_partial_lock':self.experimental_partial_lock.get(),'experimental_tint':self.experimental_tint.get(),'experimental_parent':self.experimental_parent.get(),'experimental_pull_lock':self.experimental_pull_lock.get(),'experimental_noise':self.experimental_noise.get()}
 
     def set_busy(self,busy):
         self.busy=busy
@@ -487,7 +498,7 @@ class App:
         if output.exists() and not messagebox.askyesno('Replace output',f'Replace this Blender file?\n{output}'):return
         output.parent.mkdir(parents=True,exist_ok=True)
         CONFIG.parent.mkdir(parents=True,exist_ok=True)
-        CONFIG.write_text(json.dumps({k:job.get(k,1) if k=='particle_frame_step' else job.get(k,0) if k=='animation_keyframe_fps' else job.get(k,False) if k in ('open_master_timeline','experimental_refraction','experimental_delayed_decay','experimental_pull','experimental_spline','experimental_partial_lock','experimental_tint','experimental_parent','experimental_pull_lock','experimental_noise') else job[k] for k in ('sfm','blender','extra_assets','light_gain','particle_light_gain','particle_frame_step','animation_keyframe_fps','flex_unlocker','open_master_timeline','experimental_refraction','experimental_delayed_decay','experimental_pull','experimental_spline','experimental_partial_lock','experimental_tint','experimental_parent','experimental_pull_lock','experimental_noise')},indent=2),encoding='utf-8')
+        CONFIG.write_text(json.dumps({**physics_gui_job(self),**{k:job.get(k,1) if k=='particle_frame_step' else job.get(k,0) if k=='animation_keyframe_fps' else job.get(k,False) if k in ('open_master_timeline','experimental_refraction','experimental_delayed_decay','experimental_pull','experimental_spline','experimental_partial_lock','experimental_tint','experimental_parent','experimental_pull_lock','experimental_noise') else job[k] for k in ('sfm','blender','extra_assets','light_gain','particle_light_gain','particle_frame_step','animation_keyframe_fps','flex_unlocker','open_master_timeline','experimental_refraction','experimental_delayed_decay','experimental_pull','experimental_spline','experimental_partial_lock','experimental_tint','experimental_parent','experimental_pull_lock','experimental_noise')}},indent=2),encoding='utf-8')
         self.last_output=output;self.cancelled=False;self.progress['value']=0;self.open_button.configure(state='disabled');self.set_busy(True)
         self.status.set('Starting Blender in the background…')
         self.log_line('Starting Blender: '+job['session'])
