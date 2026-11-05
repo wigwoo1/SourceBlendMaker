@@ -1,0 +1,21 @@
+SourceBlendMaker 0.28.57 - sphere particle direction and speed
+
+Sphere position initializers now fold absolute components before directional
+bias, then normalize the resulting direction. Position and radial velocity
+share that direction. Bias changes the distribution rather than stretching
+particles beyond the configured radius. Random-speed exponents are honored.
+The correction applies to regular baked sprites, ordered birth initializers,
+and maintained-count sprite geometry. Reconvert to apply; no checkbox needed.
+
+Validation: 950 Python tests passed, 52 Blender-only tests skipped. Six focused
+Blender tests passed, including ordered/regular sampling comparisons. A 32
+particle bake passed save/reopen checks across four ages and a visible Cycles
+render. Maintained geometry passed save/reopen checks for direction, radius,
+and two speed exponents using the same random stream.
+
+Limits: this is mathematical normalization, not bit-identical native scalar
+or SIMD arithmetic. Source random streams, radial-distance distribution,
+local-speed transform fidelity and complete smoke-child scheduling remain
+unfinished. No new SFM side-by-side validation or compatibility credit.
+Recorded output coverage remains 36.17%, with 3,605 unresolved variants,
+including 3,077 built-in. This is not overall project completion.

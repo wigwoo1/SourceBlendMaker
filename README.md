@@ -2,7 +2,7 @@
 
 Windows GUI for converting saved Source Filmmaker DMX sessions into Blender projects.
 
-Current verified Windows build: **0.28.56**. Download the Windows ZIP from [Releases](https://github.com/wigwoo1/SourceBlendMaker/releases/latest). Extract the entire folder and run `SourceBlendMaker.exe`.
+Current verified Windows build: **0.28.57**. Download the Windows ZIP from [Releases](https://github.com/wigwoo1/SourceBlendMaker/releases/latest). Extract the entire folder and run `SourceBlendMaker.exe`.
 
 ## Features
 
@@ -19,7 +19,7 @@ This is an actively developed converter. Source shaders, particles, timing, ligh
 
 Recorded installed-particle output coverage is 36.17%, with 3,605 unresolved definition variants (3,077 built-in). This measures recorded output outcomes, not exact SFM visual matching or overall project completion.
 
-Version 0.28.56 verification: 946 Python tests passed, 50 native-only tests skipped. Combined particle fading now uses smooth birth-opacity writes, retained values between intervals, and cached opacity histories. Controlled Blender bake/save/reopen tests, maintained-particle lifecycle checks, and three installed water-splash render checks passed. Packaged GUI startup, 26 extracted-package tests, packaged Blender baking, ZIP integrity and 865 source-file comparisons passed. Exact SFM visual parity remains unverified. See [fading notes](source/PARTICLE_FADING.txt).
+Version 0.28.57 verification: 950 Python tests passed, 52 Blender-only tests skipped. Sphere direction bias and radial velocity now agree across regular, ordered and maintained particle paths; random-speed exponents are honored. Six focused Blender tests and maintained save/reopen checks passed. The packaged worker passed a 32-particle bake/save/reopen and visible Cycles render. GUI startup, ZIP integrity and 866 packaged source-file comparisons passed. Exact SFM visual parity remains unverified. See [sphere notes](source/PARTICLE_SPHERE.txt).
 
 ## Assets and dependencies
 

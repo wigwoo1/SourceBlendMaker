@@ -120,13 +120,11 @@ def bake(system,definition,descriptor,shot,scene,frames,seconds,material,curves_
         center=origin+spawn_offset
         distance=rng.uniform(float(sphere.get('distance_min',0)),float(sphere.get('distance_max',0)))
         direction=Vector([rng.uniform(-1,1) for _ in range(3)]).normalized()
-        bias=sphere.get('distance_bias',[1,1,1]);absolute=sphere.get('distance_bias_absolute_value',[0,0,0])
-        if len(bias)!=3 or len(absolute)!=3 or not all(math.isfinite(float(v)) for v in bias):raise ValueError('Invalid maintained sphere bias')
-        sphere_offset=Vector([direction[i]*distance*scale*float(bias[i]) for i in range(3)])
-        for i in range(3):
-            if absolute[i]:sphere_offset[i]=abs(sphere_offset[i])
+        from particle_sprite_state import sphere_direction, sphere_speed
+        direction=Vector(sphere_direction(direction,sphere))
+        sphere_offset=direction*distance*scale
         center+=sphere_offset
-        speed=rng.uniform(float(sphere.get('speed_min',0)),float(sphere.get('speed_max',0)))
+        speed=sphere_speed(sphere,rng)
         vel=direction*speed*scale
         local_velocity=Vector((0,0,0))
         for i in range(3):

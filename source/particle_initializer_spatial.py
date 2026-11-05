@@ -53,17 +53,12 @@ def bind(rng, control_query, particle_id, handlers=None, velocity_sink=None,
             radial = math.sqrt(max(0., 1 - z*z))
             direction = Vector((radial*math.cos(angle), radial*math.sin(angle), z))
             distance = rng.uniform(float(p.get('distance_min', 0)), float(p.get('distance_max', 0)))
-            bias = p.get('distance_bias', (1, 1, 1))
-            absolute = p.get('distance_bias_absolute_value', (0, 0, 0))
-            if len(bias) != 3 or len(absolute) != 3:
-                raise ValueError('Sphere birth bias requires three components')
-            offset = Vector(tuple(direction[i]*distance*float(bias[i]) for i in range(3)))
-            for i in range(3):
-                if absolute[i]:
-                    offset[i] = abs(offset[i])
+            from particle_sprite_state import sphere_direction, sphere_speed
+            direction = Vector(sphere_direction(direction,p))
+            offset = direction*distance
             if p.get('bias in local system', False):
                 offset = rotation @ offset
-            speed = rng.uniform(float(p.get('speed_min', 0)), float(p.get('speed_max', 0)))
+            speed = sphere_speed(p,rng)
             low = p.get('speed_in_local_coordinate_system_min', (0, 0, 0))
             high = p.get('speed_in_local_coordinate_system_max', (0, 0, 0))
             if len(low) != 3 or len(high) != 3:

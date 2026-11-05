@@ -11,6 +11,32 @@ def linear_color(value):
 def fraction(value,a,b):
     return min(1.,max(0.,(value-a)/(b-a))) if b!=a else float(value>=b)
 
+
+def sphere_direction(direction, parameters):
+    """Fold, bias and normalize the shared position/radial-speed direction.
+
+    Native scalar and batch paths normalize after biasing. This is mathematical
+    normalization of the converter's sampled direction, not reproduction of
+    Source's RNG, scalar epsilon or SIMD reciprocal-square-root rounding.
+    """
+    bias=parameters.get('distance_bias',(1,1,1))
+    absolute=parameters.get('distance_bias_absolute_value',(0,0,0))
+    if any(len(v)!=3 for v in (direction,bias,absolute)):
+        raise ValueError('Sphere direction requires three components')
+    values=tuple((abs(float(x)) if flag else float(x))*float(b)
+                 for x,b,flag in zip(direction,bias,absolute))
+    if not all(math.isfinite(v) for v in values):
+        raise ValueError('Nonfinite sphere direction')
+    length=math.hypot(*values)
+    return tuple(v/length for v in values) if length else (0.,0.,0.)
+
+
+def sphere_speed(parameters, rng):
+    """Authored speed exponent using the converter's approximate random stream."""
+    from particle_distribution import random_float_exp
+    return random_float_exp(rng,parameters.get('speed_min',0),parameters.get('speed_max',0),
+                            parameters.get('speed_random_exponent',1))
+
 def sample_yaw_flip(parameters,rng):
     probability=float(parameters.get('Flip Percentage',.5))
     if not math.isfinite(probability) or not 0<=probability<=1:raise ValueError('Invalid particle flip percentage')
@@ -70,16 +96,14 @@ def sample(definition,rng,scale,rotation,creation_time=0.,radius=1.,lifetime=1.,
     z=rng.uniform(-1,1);angle=rng.uniform(0,math.tau)
     direction=Vector((math.sqrt(1-z*z)*math.cos(angle),math.sqrt(1-z*z)*math.sin(angle),z))
     distance=rng.uniform(float(p.get('distance_min',0)),float(p.get('distance_max',0)))
-    bias=Vector(p.get('distance_bias',[1,1,1]))
-    offset=Vector([direction[i]*distance*bias[i] for i in range(3)])
-    absolute=p.get('distance_bias_absolute_value',[0,0,0])
-    for i in range(3):
-        if absolute[i]:offset[i]=abs(offset[i])
+    if 'Position Within Sphere Random' in modules:
+        direction=Vector(sphere_direction(direction,p))
+    offset=direction*distance
     if p.get('bias in local system',False):offset=rotation@offset
     if 'Position Within Box Random' in modules:
         box=modules['Position Within Box Random']
         offset=vector(box.get('min',[0,0,0]),box.get('max',[0,0,0]))
-    velocity=direction*rng.uniform(float(p.get('speed_min',0)),float(p.get('speed_max',0)))
+    velocity=direction*sphere_speed(p,rng)
     velocity+=rotation@vector(p.get('speed_in_local_coordinate_system_min',[0,0,0]),p.get('speed_in_local_coordinate_system_max',[0,0,0]))
     if 'Position Along Ring' in modules:
         if ring_context is None:

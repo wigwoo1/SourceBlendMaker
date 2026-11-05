@@ -1,3 +1,7 @@
+0.28.57: Correct sphere directional bias and radial velocity alignment across
+regular, ordered, and maintained particle sampling. Honor random-speed exponents.
+Source RNG and full visual parity remain approximate. See PARTICLE_SPHERE.txt.
+
 0.28.56: Corrected combined particle fading in baked output, ordered opacity history,
 and maintained-count sprite nodes. Fades use smooth birth-opacity writes and
 preserve values between active intervals. Cached opacity histories avoid replaying
