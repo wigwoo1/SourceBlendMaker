@@ -191,23 +191,21 @@ def bake(system,definition,descriptor,shot,scene,frames,seconds,material,curves_
     def phase(value,a,b):
         f=math_node('DIVIDE',math_node('SUBTRACT',value,a),b-a) if a!=b else math_node('SUBTRACT',1,math_node('LESS_THAN',value,b))
         return math_node('MINIMUM',1,math_node('MAXIMUM',0,f))
-    opacity=math_node('MULTIPLY',attribute('alpha'),math_node('LESS_THAN',age,lifetime))
-    for module in enabled(definition,'operators'):
-        p=module['parameters']
-        if module['function'] in ('Alpha Fade In Random','Alpha Fade Out Random'):
-            incoming=module['function']=='Alpha Fade In Random';word='in' if incoming else 'out'
-            duration=math_node('MAXIMUM',attribute('fade_'+word),1e-7)
-            elapsed=fraction if p.get('proportional 0/1',True) else age
-            fade=math_node('DIVIDE',elapsed if incoming else math_node('SUBTRACT',1 if p.get('proportional 0/1',True) else lifetime,elapsed),duration)
-            fade=math_node('MINIMUM',1,math_node('MAXIMUM',0,fade))
-            opacity=math_node('MULTIPLY',opacity,fade)
-        elif module['function']=='Alpha Fade and Decay':
-            incoming=phase(fraction,float(p.get('start_fade_in_time',0)),float(p.get('end_fade_in_time',.5)))
-            outgoing=phase(fraction,float(p.get('start_fade_out_time',.5)),float(p.get('end_fade_out_time',1)))
-            start=float(p.get('start_alpha',1));end=float(p.get('end_alpha',0))
-            opacity=math_node('MULTIPLY',opacity,math_node('ADD',start,math_node('MULTIPLY',1-start,incoming)))
-            opacity=math_node('MULTIPLY',opacity,math_node('ADD',1,math_node('MULTIPLY',end-1,outgoing)))
-    opacity=math_node('MINIMUM',1,math_node('MAXIMUM',0,opacity))
+    if any(m['function']=='Alpha Fade and Decay' for m in enabled(definition,'operators')):
+        from particle_maintained_alpha import build as build_alpha
+        opacity=build_alpha(math_node,enabled(definition,'operators'),age,lifetime,attribute('alpha'),attribute)
+    else:
+        opacity=math_node('MULTIPLY',attribute('alpha'),math_node('LESS_THAN',age,lifetime))
+        for module in enabled(definition,'operators'):
+            p=module['parameters']
+            if module['function'] in ('Alpha Fade In Random','Alpha Fade Out Random'):
+                incoming=module['function']=='Alpha Fade In Random';word='in' if incoming else 'out'
+                duration=math_node('MAXIMUM',attribute('fade_'+word),1e-7)
+                elapsed=fraction if p.get('proportional 0/1',True) else age
+                fade=math_node('DIVIDE',elapsed if incoming else math_node('SUBTRACT',1 if p.get('proportional 0/1',True) else lifetime,elapsed),duration)
+                fade=math_node('MINIMUM',1,math_node('MAXIMUM',0,fade))
+                opacity=math_node('MULTIPLY',opacity,fade)
+        opacity=math_node('MINIMUM',1,math_node('MAXIMUM',0,opacity))
     # Analytic linear drag approximation, shared with offline sprite motion.
     motion=movement[0] if movement else {};drag=max(0.,float(motion.get('drag',0)))
     if drag>1e-8:

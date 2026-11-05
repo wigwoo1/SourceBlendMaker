@@ -1,3 +1,10 @@
+0.28.56: Corrected combined particle fading in baked output, ordered opacity history,
+and maintained-count sprite nodes. Fades use smooth birth-opacity writes and
+preserve values between active intervals. Cached opacity histories avoid replaying
+completed ticks. Source timing/RNG and exact visual parity remain unverified;
+this uses the converter's approximate 120 Hz history. Existing unsupported
+particles remain unsupported. See PARTICLE_FADING.txt for validation and limits.
+
 0.28.55: Added physics can optionally include eligible linearly translating collider meshes. Particle birth/clock metadata binds global shot time to collider poses, with cached evaluated translations and portable rebaking. Off by default. Rotation, scale animation, deformation, drivers, constraints, nonlinear interpolation and paused/non-unit particle clocks remain unsupported. See PARTICLE_PHYSICS.txt.
 0.28.54: Optional experimental gravity, bounce, friction and collision-size controls for supported sprite particles. Static evaluated mesh collisions and portable manual rebake scripts are saved in the blend. Moving colliders and unsupported particle paths are excluded/reported. Off by default. See PARTICLE_PHYSICS.txt for instructions, cost and limitations.
 0.28.53: Spatial brush filtering accelerates existing particle collision queries. On the original project map, 1200 queries (753 hits) matched the previous full scan exactly and ran 7.1x faster in one isolated benchmark. This is not a full conversion speed measurement. Session-model collision, bounce and editable Blender particle physics are not added by this release.

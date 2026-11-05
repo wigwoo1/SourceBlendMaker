@@ -27,9 +27,19 @@ def ordered_alpha(definition,state,age,lifetime,fade_durations=None):
     Production planning must reject other fields and nonconstant strength.
     """
     from particle_bake import appearance,enabled
-    from particle_sprite_state import fraction
+    modules=enabled(definition,'operators')
+    if any(m['function']=='Alpha Fade and Decay' for m in modules):
+        # Combined fades preserve values between their active windows, so
+        # evaluating only the requested time loses authored write ordering.
+        for module in modules:
+            p=module['parameters']
+            if module['function']=='Remap Scalar' and p.get('output field') not in (3,5,10):
+                if p.get('output field')!=7 or p.get('input field') not in (1,7,8):
+                    raise ValueError('Unsupported ordered alpha remap field')
+        from particle_alpha_history import alpha as history_alpha
+        return history_alpha(definition,state,age,lifetime,fade_durations)
     alpha=float(state['alpha'])
-    for index,module in enumerate(enabled(definition,'operators')):
+    for index,module in enumerate(modules):
         p=module['parameters'];name=module['function']
         if name=='Remap Scalar':
             if p.get('output field') in (3,5,10):continue
@@ -37,11 +47,6 @@ def ordered_alpha(definition,state,age,lifetime,fade_durations=None):
                 raise ValueError('Unsupported ordered alpha remap field')
             value={1:lifetime,7:alpha,8:state['creation_simulation_time']}[p['input field']]
             alpha=remap(p,value,alpha)
-        elif name=='Alpha Fade and Decay':
-            incoming=fraction(age/lifetime,float(p.get('start_fade_in_time',0)),float(p.get('end_fade_in_time',.5)))
-            outgoing=fraction(age/lifetime,float(p.get('start_fade_out_time',.5)),float(p.get('end_fade_out_time',1)))
-            alpha*=float(p.get('start_alpha',1))+(1-float(p.get('start_alpha',1)))*incoming
-            alpha*=1+(float(p.get('end_alpha',0))-1)*outgoing
         elif name=='Oscillate Scalar Simple' and int(p.get('oscillation field',7))==7:
             from particle_oscillation import delta
             alpha=min(1.,max(0.,alpha+delta(p,age)))

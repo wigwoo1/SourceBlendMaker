@@ -2,6 +2,20 @@ import unittest
 from particle_scalar_remap import remap,ordered_alpha
 
 class ScalarRemapTests(unittest.TestCase):
+    def test_combined_fade_uses_ordered_history_and_validates_inputs(self):
+        fade={'function':'Alpha Fade and Decay','parameters':{'end_fade_in_time':.25}}
+        overwrite={'function':'Remap Scalar','parameters':{'input field':7,'output field':7,
+            'input minimum':0,'input maximum':1,'output minimum':.2,'output maximum':.2}}
+        d={'modules':{'operators':[overwrite,fade]}}
+        state={'alpha':.8,'creation_simulation_time':0}
+        self.assertAlmostEqual(ordered_alpha(d,state,.625,1),.675)
+        self.assertAlmostEqual(ordered_alpha(d,state,.375,1),.2)
+        d['modules']['operators'].reverse()
+        self.assertAlmostEqual(ordered_alpha(d,state,.625,1),.2)
+        overwrite['parameters']['input field']=3
+        with self.assertRaisesRegex(ValueError,'Unsupported ordered'):
+            ordered_alpha(d,state,.625,1)
+
     def test_emp_creation_time(self):
         p={'input minimum':0,'input maximum':2,'output minimum':.5,'output maximum':0,'output field':7}
         self.assertEqual([remap(p,t,.9) for t in (-1,0,1,2,3)],[.5,.5,.25,0,0])

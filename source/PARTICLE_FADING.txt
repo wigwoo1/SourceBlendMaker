@@ -1,0 +1,26 @@
+SourceBlendMaker 0.28.56 - combined particle fading
+
+Reconvert a session to apply the fix. Existing .blend files are unchanged.
+No new checkbox is needed.
+
+Alpha Fade and Decay now uses smooth cubic fade curves and the opacity assigned
+at particle birth. It writes only inside its fade intervals. Between intervals,
+the prior opacity is retained; when fade intervals overlap, the later authored
+write wins. This applies to main baked-particle output, scalar-remap opacity
+history, and maintained-count sprite geometry nodes. Other supported settings
+are retained. Random-only maintained fades are unchanged in this release.
+
+Validation: 946 Python tests passed; 50 Blender-only tests were skipped by that
+suite. Separate Blender 5.2.2 tests verified saved/reopened baked opacity,
+expiration, and maintained output over two lifecycles. Two controlled Cycles
+renders passed brightness checks. Three installed chemspill_fx.pcf water-splash
+definitions baked, saved, reopened and rendered visibly with current materials.
+Those tests used stationary diagnostic controls, not a user session.
+
+Limits: Source simulation timing and random streams remain approximate. Opacity
+history uses 120 Hz and mathematical division rather than bit-identical SSE
+reciprocals. No new SFM side-by-side comparison was performed. Maintained node
+expressions agree with converter history; this does not prove Source parity.
+Parent opacity inheritance is not supported. No new particle compatibility is
+claimed: recorded output coverage remains 36.17%, with 3,605 unresolved variants,
+including 3,077 built-in variants. This is not overall project completion.

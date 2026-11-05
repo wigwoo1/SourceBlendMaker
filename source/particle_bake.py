@@ -667,7 +667,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
             from particle_renderers import spline_ring_enabled
             collision_modules=[m for m in enabled(definition,'constraints') if m['function']=='Collision via traces']
             collision_config=None;collision_histories={};definition_collision_trace=collision_trace
-            secondary_histories={}
+            secondary_histories={};alpha_histories={}
             secondary_operators=[m['parameters'] for m in enabled(definition,'operators') if m['function']=='Oscillate Scalar Simple' and m['parameters'].get('oscillation field',7)==16]
             if collision_modules and collision_trace is not None:
                 if len(collision_modules)!=1:raise ValueError('Repeated trace collision constraints are unverified')
@@ -1255,9 +1255,11 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     radius,alpha=appearance(definition,age,lifetime,initial_radius,fades[birth.index],allow_signed_radius=bool(config.get('experimental_ring')),creation_time=birth.simulation_time,oscillation_samples=states[birth.index].get('scalar_oscillations'))
                     states[birth.index]['creation_simulation_time']=birth.simulation_time
                     offset,particle_rgb,particle_alpha,theta=evaluate_birth(birth,age,lifetime);r=radius*scale
-                    if any(m['function']=='Oscillate Scalar' and m['parameters'].get('oscillation field',7)==7 for m in enabled(definition,'operators')):
-                        from particle_alpha_history import alpha as sampled_alpha
-                        particle_alpha=sampled_alpha(definition,states[birth.index],age,lifetime,fades[birth.index])
+                    if any(m['function']=='Alpha Fade and Decay' or (m['function']=='Oscillate Scalar' and m['parameters'].get('oscillation field',7)==7) for m in enabled(definition,'operators')):
+                        from particle_alpha_history import History as AlphaHistory
+                        if birth.index not in alpha_histories:
+                            alpha_histories[birth.index]=AlphaHistory(definition,states[birth.index],lifetime,fades[birth.index])
+                        particle_alpha=alpha_histories[birth.index].query(age)
                         alpha=1.
                     elif any(m['function']=='Remap Scalar' for m in enabled(definition,'operators')):
                         from particle_scalar_remap import ordered_alpha
