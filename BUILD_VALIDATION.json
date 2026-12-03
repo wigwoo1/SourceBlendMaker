@@ -1,39 +1,40 @@
 {
-  "version": "0.28.61",
-  "zip": "SourceBlendMaker-Windows-0.28.61.zip",
-  "zip_sha256": "e7beb0b1139e4a034a70fcf574130da5c9eb9d435f79752c1732b3f2a7d009e0",
-  "zip_bytes": 20503282,
+  "validation_status": "VERIFIED FOR DOCUMENTED PACKAGE CHECKS",
+  "version": "0.28.62",
+  "zip": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\outputs\\SourceBlendMaker-Windows-0.28.62.zip",
+  "bytes": 20508098,
+  "zip_sha256": "ba0c7b9649dbcdb52e7f01cf0ff8cf4f533aec99323e6ec42293723f0e37897e",
   "zip_crc_verified": true,
-  "matched_source_files": 885,
-  "gui_startup_verified": true,
-  "source_tests": {
-    "total": 1168,
-    "passed": 1101,
-    "skipped": 67,
-    "failures": 0
+  "startup": {
+    "tk_ready": true,
+    "app_folder": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\outputs\\SourceBlendMaker-GitHub\\dist\\SourceBlendMaker",
+    "worker_found": true,
+    "sfm_prefilled": true,
+    "blender_prefilled": true,
+    "autodetection_started": false
   },
-  "extracted_tests": {
-    "total": 1168,
-    "passed": 1101,
-    "skipped": 67,
-    "failures": 0
+  "source_manifest_files": 1124,
+  "source_manifest_hashes_verified": 1124,
+  "packaged_source_hashes_matched": 886,
+  "packaged_source_mismatch_count": 0,
+  "gui_build_log": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\public_build_02862.log",
+  "particle_graph_validation": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\outputs\\SFMToBlender\\diagnostics\\rainbow_axis_distance_validation_20261203.json",
+  "regression_tests": {
+    "blender_tests_passed": 1171,
+    "blender_failures": 0,
+    "blender_errors": 0,
+    "gui_tests_passed": 4,
+    "source_compileall": true
   },
-  "native_checks": {
-    "extracted_fading_lock_tests": 12,
-    "extracted_rope_tests": 3,
-    "synthetic_fading_fixture_save_reopen": true,
-    "synthetic_plain_and_spline_rope_fixture_save_reopen": true,
-    "unchanged_original_rainbow_arc_graph": "pyrotaunt_rainbow_arc_v3A",
-    "complete_graph_instances": 4,
-    "four_branch_rendered_visible": true,
-    "extracted_module_origins_verified": true
-  },
-  "particle_output_coverage_percent": 41.54,
-  "recorded_visible_variants": 2343,
-  "recorded_expected_empty_variants": 3,
-  "distinct_installed_variants": 5648,
-  "unresolved_particle_variants": 3302,
-  "unresolved_builtin_variants": 2848,
-  "source_visual_parity_verified": false,
-  "scope": "Extracted package startup, ZIP CRC and hashes, source/extracted unit tests, synthetic fading-lock and rope save/reopen fixtures, and one complete unchanged original four-branch rainbow particle graph rendered visibly with all worker modules loaded from the extracted package. These checks do not establish exact SFM timing, random streams, visual parity, or all-effects compatibility."
+  "full_particle_graphs_verified": 4,
+  "v4_branch_subgraphs_verified": 8,
+  "last_reconciled_particle_coverage": {
+    "total_definition_variants": 5648,
+    "visible_outcomes": 2343,
+    "expected_empty_outcomes": 3,
+    "unresolved": 3302,
+    "unresolved_builtin": 2848,
+    "recorded_coverage_percent": 41.54,
+    "new_graph_tests_reconciled_into_counts": false
+  }
 }
