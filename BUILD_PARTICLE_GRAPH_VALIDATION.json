@@ -605,5 +605,17 @@
     "gui_only_tests_passed": 4,
     "compileall": true
   },
-  "coverage_note": "The last reconciled installation count remains 2,343 visible plus 3 expected-empty outcomes out of 5,648 variants (3,302 unresolved). Full graph child definitions are not credited as individually visible from the combined renders; reconcile exact-definition coverage before changing the inventory percentage."
+  "coverage_note": "The last reconciled installation count remains 2,343 visible plus 3 expected-empty outcomes out of 5,648 variants (3,302 unresolved). Full graph child definitions are not credited as individually visible from the combined renders; reconcile exact-definition coverage before changing the inventory percentage.",
+  "coverage_reconciliation": {
+    "total_definition_variants": 5648,
+    "visible": 2345,
+    "expected_empty": 3,
+    "unresolved": 3300,
+    "recorded_output_coverage_percent": 41.57,
+    "built_in_unresolved": 2846,
+    "new_exact_variants": 2,
+    "basis": "Two built-in TF variants (v4A and v4B); repeated across four PCF files, so eight individual branch checks reconcile to two content hashes.",
+    "source_visual_parity_verified": false,
+    "receipt": "PARTICLE_COVERAGE_RECONCILIATION.json"
+  }
 }
