@@ -48,11 +48,18 @@ def sprite_uvs(uvs,flip):
     """Mirror within the selected atlas rectangle, never across the whole sheet."""
     return [uvs[i] for i in (1,0,3,2)] if flip else uvs
 
-def remap_scalars(fields,modules,noise_position=None,noise_tables=None):
+def remap_scalars(fields,modules,noise_position=None,noise_tables=None,*,
+                  birth_position=None,birth_offset=None,cp_vector_query=None):
     """Apply scalar initializers in their PCF order (attribute IDs from Valve SDK)."""
     fields=dict(fields)
     for module in modules:
         p=module['parameters']
+        if module['function']=='Remap Initial Distance to Control Point to Scalar' and p.get('operator enabled',True):
+            from particle_distance_initializer import apply as apply_distance
+            if birth_offset is None:
+                raise ValueError('Distance initializer requires the resolved birth offset')
+            apply_distance(p,fields,birth_position,birth_offset,cp_vector_query)
+            continue
         if module['function']=='Remap Noise to Scalar' and p.get('operator enabled',True):
             if noise_position is None:
                 raise ValueError('Noise initializer requires an authored birth position')
@@ -95,7 +102,7 @@ def offset_radius(fields,modules,allow_signed_radius=False,noise_position=None,n
     if not math.isfinite(value) or (value<0 and not allow_signed_radius):raise ValueError('Invalid particle offset radius')
     return value
 
-def sample(definition,rng,scale,rotation,creation_time=0.,radius=1.,lifetime=1.,particle_id=0,offset_rotation=None,velocity_rotation=None,allow_signed_radius=False,ring_context=None,chaotic_birth=None,sequence_context=None,tint_query=None,cp_vector_query=None):
+def sample(definition,rng,scale,rotation,creation_time=0.,radius=1.,lifetime=1.,particle_id=0,offset_rotation=None,velocity_rotation=None,allow_signed_radius=False,ring_context=None,chaotic_birth=None,sequence_context=None,tint_query=None,cp_vector_query=None,birth_position=None):
     from mathutils import Vector
     initializers=definition['modules']['initializers']
     modules={m['function']:m['parameters'] for m in initializers if m['parameters'].get('operator enabled',True)}
@@ -214,10 +221,12 @@ def sample(definition,rng,scale,rotation,creation_time=0.,radius=1.,lifetime=1.,
     if not math.isfinite(trail_duration) or trail_duration<0:raise ValueError('Invalid particle trail duration')
     from particle_secondary_sequence import initialize as initialize_secondary
     initial_fields=initialize_secondary(initializers,{1:lifetime,3:radius,4:math.degrees(angle),5:spin,7:alpha,8:creation_time,9:sequence,10:trail_duration,11:particle_id,12:yaw,13:float(definition['parameters'].get('sequence_number 1',0))},rng)
-    fields=remap_scalars(initial_fields,definition['modules']['initializers'])
     for index,o,extra in extra_offsets:
         multiplier=offset_radius(initial_fields,initializers,allow_signed_radius,stop_index=index) if o.get('offset proportional to radius 0/1',False) else 1.
         offset+=extra*multiplier
+    fields=remap_scalars(initial_fields,definition['modules']['initializers'],
+                         birth_position=birth_position,birth_offset=offset,
+                         cp_vector_query=cp_vector_query)
     if not all(math.isfinite(v) for v in fields.values()) or (fields[3]<0 and not allow_signed_radius) or fields[10]<0:raise ValueError('Invalid remapped particle values')
     force_seed=rng.getrandbits(64) if any(m['parameters'].get('operator enabled',True) for m in definition['modules'].get('forces',[])) else 0
     from particle_scalar_oscillation import sample as sample_oscillation
@@ -226,7 +235,7 @@ def sample(definition,rng,scale,rotation,creation_time=0.,radius=1.,lifetime=1.,
     oscillations.update(sample_operators(definition['modules']['operators'],rng))
     from particle_vector_history import sample as sample_vector
     vectors={index:sample_vector(m['parameters'],rng) for index,m in enumerate(definition['modules']['operators']) if m['function']=='Oscillate Vector' and m['parameters'].get('operator enabled',True)}
-    return {'offset':offset*scale,'velocity':velocity*scale,'rgb':rgb,'outline_rgb':outline_rgb,'outline_alpha':1.,'alpha':min(1,max(0,fields[7])),'angle':math.radians(fields[4]),'rotation_speed':fields[5],'yaw':fields[12],'yaw_flip':yaw_flip,'sequence':sequence,'secondary_sequence':int(fields[13]),'trail_duration':fields[10],'radius':fields[3],'force_seed':force_seed,'scalar_oscillations':oscillations,'vector_oscillations':vectors}
+    return {'offset':offset*scale,'velocity':velocity*scale,'rgb':rgb,'outline_rgb':outline_rgb,'outline_alpha':1.,'alpha':min(1,max(0,fields[7])),'lifetime':fields[1],'angle':math.radians(fields[4]),'rotation_speed':fields[5],'yaw':fields[12],'yaw_flip':yaw_flip,'sequence':sequence,'secondary_sequence':int(fields[13]),'trail_duration':fields[10],'radius':fields[3],'force_seed':force_seed,'scalar_oscillations':oscillations,'vector_oscillations':vectors}
 
 def evaluate(definition,state,age,lifetime,scale):
     from mathutils import Vector

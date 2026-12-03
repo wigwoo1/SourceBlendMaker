@@ -74,7 +74,10 @@ def _plan_for_collection(collection, material, sheet, plan):
         # Graph validated the one supported constraint and owns its response.
         modules['constraints'] = []
     modules['initializers'] = [m for m in modules['initializers'] if m['function'] not in
-                               ('Position From Parent Particles', 'Velocity Inherit from Control Point')]
+                               ('Position From Parent Particles', 'Velocity Inherit from Control Point',
+                                'Remap Initial Distance to Control Point to Scalar') and not
+                               (m['function'] == 'Remap Initial Scalar' and
+                                int(m['parameters'].get('output field', 3)) == 1)]
     if collection.model_birth:
         modules['initializers'] = [m for m in modules['initializers'] if m['function'] != 'Position on Model Random']
         modules['initializers'].append({'function': 'Position Within Sphere Random', 'parameters': {}})

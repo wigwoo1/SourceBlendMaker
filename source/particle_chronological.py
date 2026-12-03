@@ -20,6 +20,7 @@ from particle_collision_cache import CollisionCaches
 from particle_collision_settings import cached_settings
 from particle_cp_positions import settings as position_settings
 from particle_distribution import random_float_exp
+from particle_distance_initializer import settings as distance_settings
 from particle_initial import validate_count
 from particle_lock_transform import TranslationStep
 from particle_parent_buffer import Snapshot
@@ -54,13 +55,13 @@ _INITIALIZERS = {
     'Remap Initial Scalar', 'Rotation Random', 'Rotation Speed Random', 'Rotation Yaw Flip Random',
     'Sequence Random', 'Sequence Two Random', 'Velocity Inherit from Control Point', 'Velocity Random',
     'Position Modify Warp Random', 'Remap Control Point to Vector', 'Trail Length Random',
-    'Position on Model Random',
+    'Position on Model Random', 'Remap Initial Distance to Control Point to Scalar',
 }
 _OPERATORS = {
     'Movement Basic', 'Alpha Fade and Decay', 'Lifespan Decay', 'Color Fade', 'Radius Scale',
     'Rotation Basic', ROLL_SPIN, 'Movement Lock to Control Point', COPY_CONTROL_POINTS, PLACE_CONTROLS, *RANDOM_FADES,
     SPEED_LIMIT, AXIS_ROTATION,
-    'Ramp Scalar Linear Simple',
+    'Ramp Scalar Linear Simple', 'Oscillate Scalar',
     'Oscillate Vector',
 }
 
@@ -194,6 +195,16 @@ class Collection:
                         ('Remap Initial Scalar', 'Position Modify Warp Random')]
         if len(unique_names) != len(set(unique_names)) or self.initializers.keys() - _INITIALIZERS:
             raise ValueError('Unsupported or repeated chronological initializer')
+        distance_modules = [module for module in initializers
+                            if module['function'] == 'Remap Initial Distance to Control Point to Scalar']
+        if distance_modules:
+            if len(distance_modules) != 1:
+                raise ValueError('Repeated distance remaps are unsupported')
+            distance = distance_settings(distance_modules[0]['parameters'])
+            distance_index = initializers.index(distance_modules[0])
+            if any(module['function'].startswith('Position ') for module in initializers[distance_index + 1:]):
+                raise ValueError('Distance remap must follow all birth-position initializers')
+            self.birth_control_points.add(distance['control_point'])
         if 'Position on Model Random' in self.initializers:
             if self.model_birth is None:
                 raise ValueError('Chronological model placement requires an evaluated model binding')
@@ -418,8 +429,10 @@ class Collection:
                     lifetime = value
             state = sample(definition, self.rng, 1., rotation, creation_time=creation,
                            radius=radius, lifetime=lifetime, particle_id=self.birth_count,
+                           birth_position=current,
                            cp_vector_query=lambda index: points[index],
                            tint_query=tint_query if self.tint_query is not None else None)
+            lifetime = state.get('lifetime', lifetime)
             if self.sequence_lifetimes is not None:
                 lifetime = self.sequence_lifetimes[state['sequence']]
             if not math.isfinite(lifetime) or lifetime <= 0:
@@ -521,6 +534,18 @@ class Collection:
                 if lifetime > 0:
                     particle['radius'] = radius_scale(config, age / lifetime,
                                                      particle['initial_radius'], particle['radius'])
+            elif name == 'Oscillate Scalar' and lifetime > 0:
+                source_index = self.operator_source_indices[operator_index]
+                oscillator = particle.get('scalar_oscillations', {}).get(source_index, config)
+                from particle_scalar_oscillation import increment
+                change = increment(oscillator, age, lifetime, f32(clock.interval * amount))
+                field = oscillator.get('oscillation field', 7)
+                if field == 3:
+                    particle['radius'] = f32(particle['radius'] + change)
+                elif field == 4:
+                    particle['angle'] = f32(particle['angle'] + change)
+                elif field == 7:
+                    particle['alpha'] = min(1., max(0., f32(particle['alpha'] + change)))
             elif name == 'Rotation Basic':
                 interval = min(age, clock.interval)
                 rate = math.radians(particle['rotation_speed'])

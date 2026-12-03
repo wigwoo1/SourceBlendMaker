@@ -1,4 +1,4 @@
-SourceBlendMaker 0.28.61
+SourceBlendMaker 0.28.62
 
 Chronological particle updates: verified vector motion, authored nonzero box
 control points and four native operator aliases. Optional fading translation
@@ -8,6 +8,13 @@ Four complete original rainbow-arc graphs baked, saved/reopened and rendered
 with all four branches. Larger rainbow roots and other unsupported graph
 combinations remain gated. See PARTICLE_CHRONOLOGICAL_VECTOR.txt and
 PARTICLE_CHRONOLOGICAL_ATTACHMENT.txt for details and limitations.
+
+0.28.62 adds a no-trace distance-to-control-point alpha initializer to the
+chronological particle path and applies full scalar oscillation in that ordered
+simulation. Four complete original TF pyrotaunt_rainbow graphs (21/22
+definitions each) baked, saved/reopened with packed textures, and rendered
+visibly. Their external control points were synthetic; per-child visibility and
+exact SFM parity were not established. See PARTICLE_DISTANCE_INITIALIZER.txt.
 
 Recorded output coverage: 2,343 visible plus three expected-empty outcomes
 across 5,648 distinct installed definition-content variants (41.54%). There

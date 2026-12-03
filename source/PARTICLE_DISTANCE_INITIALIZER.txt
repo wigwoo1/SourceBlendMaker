@@ -1,0 +1,35 @@
+Chronological distance-to-control-point initializer -- 0.28.62
+
+Remap Initial Distance to Control Point to Scalar measures the straight-line
+distance from a particle's resolved birth position to one control point, then
+maps that distance into an output scalar. The current chronological path
+supports the alpha output used by the TF pyrotaunt_rainbow v4 rope branches.
+It honors the distance and output ranges, the optional in-range gate, and the
+option to multiply by the initial alpha. It runs in initializer order, after
+birth-position initializers. Unsupported orderings are rejected.
+
+The no-trace path is implemented. Ensure Line of Sight is not supported because
+that option performs a Source trace. Ordinary non-chronological sprite graphs
+also remain unsupported for this initializer; linked chronological graphs are
+required.
+
+Validation used the unchanged original pyrotaunt_rainbow graph from four
+installed TF particle files: flamethrower.pcf, flamethrower_dx80.pcf,
+flamethrower_dx90_slow.pcf and flamethrower_high.pcf. All four graphs
+contained 21 or 22 definitions, and every expected renderable branch generated
+geometry in Blender. The four native .blend files saved, reopened with packed
+textures, and produced visible renders. Two container definitions per graph
+were correctly classified as having no direct birth source. Each combined
+render showed the graph, not a separate visibility proof for every child
+effect. Synthetic external control points were used; SFM visual parity,
+random-stream identity, exact timing, and tracing are not verified.
+
+Focused tests cover Euclidean distance mapping, alpha scaling, range gating,
+invalid settings, authored birth ordering, lifetime scalar remapping, and
+chronological scalar oscillation. See diagnostics/
+rainbow_axis_distance_validation_20261203.json for the original PCF hashes,
+Blender save/reopen checks and render evidence.
+
+Converted projects must be reconverted to use this support. This capability is
+scoped to validated chronological graphs and does not enable the initializer
+for every particle graph.

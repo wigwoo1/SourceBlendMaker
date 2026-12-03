@@ -1,0 +1,9 @@
+SourceBlendMaker 0.28.62 - chronological TF rainbow particle graphs
+
+- Added a verified no-trace distance-to-control-point initializer for alpha in ordered chronological graphs. Line-of-sight traces and unsupported initializer ordering remain rejected.
+- Applied scalar radius, roll and alpha oscillation during the chronological collection clock.
+- Verified axis rotation in four complete original pyrotaunt_rainbow graphs (21 or 22 definitions each). All 86 graph entries were processed, with geometry from 78 renderable branch instances; two container entries per graph have no direct emitter. Four complete blends saved and reopened with packed textures, and each combined render was visible.
+- Verified the v4A and v4B branch subgraphs from all four TF PCF files separately (8/8).
+- Blender regression suite: 1,171 tests passed; four GUI-focused tests passed separately using the app's Tcl-enabled Python; all source modules compiled.
+
+Synthetic external control points were used. Combined renders do not prove each child is independently visible or establish SFM visual parity. Exact random-stream/tick parity and line-of-sight tracing remain unsupported. See PARTICLE_DISTANCE_INITIALIZER.txt and diagnostics/rainbow_axis_distance_validation_20261203.json.

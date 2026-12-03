@@ -1,0 +1,609 @@
+{
+  "validation_status": "VERIFIED FOR DOCUMENTED GRAPH CHECKS",
+  "version": "0.28.62",
+  "created_utc": "2026-12-03",
+  "blender_version": "5.2.2",
+  "particle_graph": "pyrotaunt_rainbow",
+  "behavior_scope": "Chronological graph path; distance-to-control-point remap to alpha; no tracing; ordered full scalar oscillation; axis rotation used by original graph.",
+  "native_game_dlls_loaded_or_executed": false,
+  "source_visual_parity_verified": false,
+  "synthetic_external_control_points_used": true,
+  "individual_child_visibility_proven": false,
+  "full_original_graphs": [
+    {
+      "pcf": "flamethrower.pcf",
+      "pcf_sha256": "df0a701ea63e063e48c6f99bb728ea0478408856a800390f336ef31f984c538f",
+      "graph_instances": 22,
+      "definitions_tested": 22,
+      "renderable_branch_instances_with_geometry": 20,
+      "container_definitions_with_no_direct_birth_source": 2,
+      "frame_meshes": 518,
+      "visible_combined_render_pixels": 3290,
+      "combined_render_sha256": "df720a6afa9bc68eff435fc0990d53079d155d679ca90fc28ff30c962e2a4c82",
+      "blend_saved_and_reopened": true,
+      "packed_textures": true,
+      "blend_sha256": "e8bfa3dfa847cdd7f6da922811d00d983b5b9625e52b79cafcaa73435a2fc92a",
+      "full_graph_verified": true
+    },
+    {
+      "pcf": "flamethrower_dx80.pcf",
+      "pcf_sha256": "f6bd387a7c06b080b3bc21fd33614502cf4fe76d0a9eaa1385c9a6a5308b1f5f",
+      "graph_instances": 21,
+      "definitions_tested": 21,
+      "renderable_branch_instances_with_geometry": 19,
+      "container_definitions_with_no_direct_birth_source": 2,
+      "frame_meshes": 478,
+      "visible_combined_render_pixels": 3290,
+      "combined_render_sha256": "734f0405d14536529a7a0fcd6f9890fe63cb137507383023bd20df91633959b6",
+      "blend_saved_and_reopened": true,
+      "packed_textures": true,
+      "blend_sha256": "e4fa45fa61eac51160e49985228af28510ca8d9478d08c423a35a4f184858508",
+      "full_graph_verified": true
+    },
+    {
+      "pcf": "flamethrower_dx90_slow.pcf",
+      "pcf_sha256": "4b4b76762d6110de093d061d1a1d30637fcd8ef5937e361fd5e0d5063334014c",
+      "graph_instances": 21,
+      "definitions_tested": 21,
+      "renderable_branch_instances_with_geometry": 19,
+      "container_definitions_with_no_direct_birth_source": 2,
+      "frame_meshes": 478,
+      "visible_combined_render_pixels": 3290,
+      "combined_render_sha256": "1e8b15c2cc706b5ca24173db4e91bd680a8f12610b9cc7a9f1c698794d2e5452",
+      "blend_saved_and_reopened": true,
+      "packed_textures": true,
+      "blend_sha256": "2b8ed038e0ffb9165d81b53dbd7c3ff32a934d2542b3e8161aa5ae7af667b3c6",
+      "full_graph_verified": true
+    },
+    {
+      "pcf": "flamethrower_high.pcf",
+      "pcf_sha256": "0d5d5d80712265deb8c921f2ebbd9c548dc4c982eaa8c5de9dca061d07f45410",
+      "graph_instances": 22,
+      "definitions_tested": 22,
+      "renderable_branch_instances_with_geometry": 20,
+      "container_definitions_with_no_direct_birth_source": 2,
+      "frame_meshes": 518,
+      "visible_combined_render_pixels": 3290,
+      "combined_render_sha256": "69e0a4c807a6f80dd48cbad83660e8a1baadbb645fb2d7edc0756703fa8a2ef2",
+      "blend_saved_and_reopened": true,
+      "packed_textures": true,
+      "blend_sha256": "951e893065aa46e0ef44ed62f37d3dd0dc597ef1ab8773c9b30cc5211a542f93",
+      "full_graph_verified": true
+    }
+  ],
+  "separate_v4_arc_branch_subgraphs": [
+    {
+      "effect": "pyrotaunt_rainbow_arc_v4A",
+      "pcf": "flamethrower.pcf",
+      "pcf_sha256": "df0a701ea63e063e48c6f99bb728ea0478408856a800390f336ef31f984c538f",
+      "verified": true,
+      "full_render": {
+        "frame": 89,
+        "visible_pixels": 4159,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower.pcf-pyrotaunt_rainbow_arc_v4A\\flamethrower-pyrotaunt_rainbow_arc_v4A.png",
+        "opaque_black_background": true,
+        "sha256": "678e508909738b4a836992f836ed8a18522402001e46beab80959c0eb6e7c2fd",
+        "visible_instances": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "root_render": {
+        "frame": 9,
+        "visible_pixels": 15896,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower.pcf-pyrotaunt_rainbow_arc_v4A\\flamethrower-pyrotaunt_rainbow_arc_v4A-root.png",
+        "opaque_black_background": true,
+        "sha256": "8f5bafa91dad18d06c1f475f2799ed09c3ecdeca7c3b5d05a6aecfbfae9156a9",
+        "visible_instances": [
+          0
+        ]
+      },
+      "renderable_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "renderable_passes": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "blend_sha256": "f92d0ca4e981dfa0718cd2dc13d34d2decf80b376ced915290b7b4a690510a42"
+    },
+    {
+      "effect": "pyrotaunt_rainbow_arc_v4B",
+      "pcf": "flamethrower.pcf",
+      "pcf_sha256": "df0a701ea63e063e48c6f99bb728ea0478408856a800390f336ef31f984c538f",
+      "verified": true,
+      "full_render": {
+        "frame": 89,
+        "visible_pixels": 4425,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower.pcf-pyrotaunt_rainbow_arc_v4B\\flamethrower-pyrotaunt_rainbow_arc_v4B.png",
+        "opaque_black_background": true,
+        "sha256": "8c5e1d75d510a35e3001e2affb9a316c702327052e1770dbc7f5c6d814436edd",
+        "visible_instances": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "root_render": {
+        "frame": 9,
+        "visible_pixels": 15896,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower.pcf-pyrotaunt_rainbow_arc_v4B\\flamethrower-pyrotaunt_rainbow_arc_v4B-root.png",
+        "opaque_black_background": true,
+        "sha256": "d3ef8088a567cf472925e6579edcc380d90ebf1de36efe1c3febea84baa2eb35",
+        "visible_instances": [
+          0
+        ]
+      },
+      "renderable_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "renderable_passes": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "blend_sha256": "8d3d36de57f7645c039780d2dce672157284052757bd708c1ba4284583b601a6"
+    },
+    {
+      "effect": "pyrotaunt_rainbow_arc_v4A",
+      "pcf": "flamethrower_dx80.pcf",
+      "pcf_sha256": "f6bd387a7c06b080b3bc21fd33614502cf4fe76d0a9eaa1385c9a6a5308b1f5f",
+      "verified": true,
+      "full_render": {
+        "frame": 89,
+        "visible_pixels": 4159,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_dx80.pcf-pyrotaunt_rainbow_arc_v4A\\flamethrower_dx80-pyrotaunt_rainbow_arc_v4A.png",
+        "opaque_black_background": true,
+        "sha256": "020592a187ab9cadff4b3d49bb208aaaca503d05b1addce73ebd466ef31d8b55",
+        "visible_instances": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "root_render": {
+        "frame": 9,
+        "visible_pixels": 15896,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_dx80.pcf-pyrotaunt_rainbow_arc_v4A\\flamethrower_dx80-pyrotaunt_rainbow_arc_v4A-root.png",
+        "opaque_black_background": true,
+        "sha256": "23454d695facb61f48096abb63b607756de7230afc3643771598bd23a1db659c",
+        "visible_instances": [
+          0
+        ]
+      },
+      "renderable_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "renderable_passes": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "blend_sha256": "71160cc57559bdab5ac1fb61fe8b1da399e8f505d9ffca756ef650d61c243673"
+    },
+    {
+      "effect": "pyrotaunt_rainbow_arc_v4B",
+      "pcf": "flamethrower_dx80.pcf",
+      "pcf_sha256": "f6bd387a7c06b080b3bc21fd33614502cf4fe76d0a9eaa1385c9a6a5308b1f5f",
+      "verified": true,
+      "full_render": {
+        "frame": 89,
+        "visible_pixels": 4425,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_dx80.pcf-pyrotaunt_rainbow_arc_v4B\\flamethrower_dx80-pyrotaunt_rainbow_arc_v4B.png",
+        "opaque_black_background": true,
+        "sha256": "ab9a1a687d712e3196053d34f5e511dda9f8a860f1b385e7dc6a7d16ff2ffd26",
+        "visible_instances": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "root_render": {
+        "frame": 9,
+        "visible_pixels": 15896,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_dx80.pcf-pyrotaunt_rainbow_arc_v4B\\flamethrower_dx80-pyrotaunt_rainbow_arc_v4B-root.png",
+        "opaque_black_background": true,
+        "sha256": "0508b8577ddac100732f4d17e3a19746a50f4f6aedbb62321a62ad4b772526f4",
+        "visible_instances": [
+          0
+        ]
+      },
+      "renderable_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "renderable_passes": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "blend_sha256": "70843b715893c6d5d65632aed251ba7872793549d98bda512cd5485919ce7698"
+    },
+    {
+      "effect": "pyrotaunt_rainbow_arc_v4A",
+      "pcf": "flamethrower_dx90_slow.pcf",
+      "pcf_sha256": "4b4b76762d6110de093d061d1a1d30637fcd8ef5937e361fd5e0d5063334014c",
+      "verified": true,
+      "full_render": {
+        "frame": 89,
+        "visible_pixels": 4159,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_dx90_slow.pcf-pyrotaunt_rainbow_arc_v4A\\flamethrower_dx90_slow-pyrotaunt_rainbow_arc_v4A.png",
+        "opaque_black_background": true,
+        "sha256": "0c77a66384e0a423f0e7614bf5a86f936e71dae51dd2d422734e389e7971a9e0",
+        "visible_instances": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "root_render": {
+        "frame": 9,
+        "visible_pixels": 15896,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_dx90_slow.pcf-pyrotaunt_rainbow_arc_v4A\\flamethrower_dx90_slow-pyrotaunt_rainbow_arc_v4A-root.png",
+        "opaque_black_background": true,
+        "sha256": "a4d8be644da9d1e8ff9922f72f78e47eb6f630fc0e799838243136499f24c3e1",
+        "visible_instances": [
+          0
+        ]
+      },
+      "renderable_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "renderable_passes": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "blend_sha256": "c56f74c2d9096b9a22a5acc902a02deef60f8ad09c8af5df3362acfb735f85d0"
+    },
+    {
+      "effect": "pyrotaunt_rainbow_arc_v4B",
+      "pcf": "flamethrower_dx90_slow.pcf",
+      "pcf_sha256": "4b4b76762d6110de093d061d1a1d30637fcd8ef5937e361fd5e0d5063334014c",
+      "verified": true,
+      "full_render": {
+        "frame": 89,
+        "visible_pixels": 4425,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_dx90_slow.pcf-pyrotaunt_rainbow_arc_v4B\\flamethrower_dx90_slow-pyrotaunt_rainbow_arc_v4B.png",
+        "opaque_black_background": true,
+        "sha256": "2321f9160a195433f9e55190e4a50e9c9b34cfa01e941c2b0e6a6c25447f6f37",
+        "visible_instances": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "root_render": {
+        "frame": 9,
+        "visible_pixels": 15896,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_dx90_slow.pcf-pyrotaunt_rainbow_arc_v4B\\flamethrower_dx90_slow-pyrotaunt_rainbow_arc_v4B-root.png",
+        "opaque_black_background": true,
+        "sha256": "162d3e81fff935a52409379654b69bdf657f9412e08f2fdbd205e611bb133074",
+        "visible_instances": [
+          0
+        ]
+      },
+      "renderable_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "renderable_passes": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "blend_sha256": "8417aaa602e808c5765254fc932ab583100d9b94830898ddb95c09de42d6f8b4"
+    },
+    {
+      "effect": "pyrotaunt_rainbow_arc_v4A",
+      "pcf": "flamethrower_high.pcf",
+      "pcf_sha256": "0d5d5d80712265deb8c921f2ebbd9c548dc4c982eaa8c5de9dca061d07f45410",
+      "verified": true,
+      "full_render": {
+        "frame": 89,
+        "visible_pixels": 4159,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_high.pcf-pyrotaunt_rainbow_arc_v4A\\flamethrower_high-pyrotaunt_rainbow_arc_v4A.png",
+        "opaque_black_background": true,
+        "sha256": "f0cd029d6a8f9da106099a20ae9f955bbdbf3da4d11249871b979bbaed11c9c0",
+        "visible_instances": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "root_render": {
+        "frame": 9,
+        "visible_pixels": 15896,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_high.pcf-pyrotaunt_rainbow_arc_v4A\\flamethrower_high-pyrotaunt_rainbow_arc_v4A-root.png",
+        "opaque_black_background": true,
+        "sha256": "f89d1c83ff169e99f0e13a61860b25e9f1da7595721dcd469a41d720b8153c78",
+        "visible_instances": [
+          0
+        ]
+      },
+      "renderable_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "renderable_passes": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "blend_sha256": "11cb7aa1e8b14657666d9257dfa449f32a425cbbb6fec9b19bda2e2df41291bb"
+    },
+    {
+      "effect": "pyrotaunt_rainbow_arc_v4B",
+      "pcf": "flamethrower_high.pcf",
+      "pcf_sha256": "0d5d5d80712265deb8c921f2ebbd9c548dc4c982eaa8c5de9dca061d07f45410",
+      "verified": true,
+      "full_render": {
+        "frame": 89,
+        "visible_pixels": 4425,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_high.pcf-pyrotaunt_rainbow_arc_v4B\\flamethrower_high-pyrotaunt_rainbow_arc_v4B.png",
+        "opaque_black_background": true,
+        "sha256": "16d5089b54539066170abaec7460eba791a229d1240b192c3123ed33f82baf83",
+        "visible_instances": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "root_render": {
+        "frame": 9,
+        "visible_pixels": 15896,
+        "path": "C:\\Users\\wigwo\\Documents\\Codex\\2026-10-04\\i-w\\work\\rainbow-v4-distance-branches-20261203\\flamethrower_high.pcf-pyrotaunt_rainbow_arc_v4B\\flamethrower_high-pyrotaunt_rainbow_arc_v4B-root.png",
+        "opaque_black_background": true,
+        "sha256": "cce66afa78f221a08da8175654e3c6a89611ccbca52a66f80beddfed102f0749",
+        "visible_instances": [
+          0
+        ]
+      },
+      "renderable_instances": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "renderable_passes": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "blend_sha256": "c079152956a3f30528f81dc65215663eae5c3edc5de6c9869185f6fab0f415b9"
+    }
+  ],
+  "focused_tests": {
+    "tests_run": 7,
+    "passed": 7
+  },
+  "regression_tests": {
+    "blender_suite_tests_run": 1171,
+    "blender_suite_failures": 0,
+    "blender_suite_errors": 0,
+    "gui_only_tests_run_with_codex_python": 4,
+    "gui_only_tests_passed": 4,
+    "compileall": true
+  },
+  "coverage_note": "The last reconciled installation count remains 2,343 visible plus 3 expected-empty outcomes out of 5,648 variants (3,302 unresolved). Full graph child definitions are not credited as individually visible from the combined renders; reconcile exact-definition coverage before changing the inventory percentage."
+}

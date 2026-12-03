@@ -50,9 +50,16 @@ rejected. Local-axis rotation on authored placed control points remains gated
 until orientation inheritance is verified. Rainbow full graphs still need
 nonzero-control box spawning; fixing axis rotation does not remove that gate.
 
+Version 0.28.62 also validated axis rotation as part of four complete original
+TF pyrotaunt_rainbow parent graphs. The new distance-to-control-point alpha
+initializer was required by their v4 rope branches; full scalar oscillation
+was required by another linked branch. The validation does not establish
+individual visibility for every child or exact Source visual parity.
+
 Detailed local receipts:
 diagnostics/axis_rotation_static_20261203.json
 diagnostics/axis_rotation_validation_20261203.json
 
-This feature is included in version 0.28.60. Existing converted projects must be
-reconverted to apply it. The older 0.28.59 ZIP remains unchanged.
+Axis rotation shipped in version 0.28.60 and the additional rainbow graph
+coverage ships in version 0.28.62. Existing converted projects must be
+reconverted to apply these changes. Older ZIP files remain unchanged.
