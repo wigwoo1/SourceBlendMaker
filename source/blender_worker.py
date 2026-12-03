@@ -1189,7 +1189,11 @@ def convert(job):
             try:
                 collision_trace,collision_report=prepare_particle_collision(session,shot,assets)
                 collision_report={**collision_report,'production_enabled':True,'approximate':True,'shot':shot.element.name}
-                warn('Particle collision: approximate BSP brush kill traces, including supported static brush entities; Source cached-plane behavior, VPhysics shapes and boundary epsilon differ.')
+                collision_report['source_trace_enablement']={
+                    'sfm_option':'Expensive Particle Sim',
+                    'assumed_enabled':True,'runtime_state_captured':False}
+                warn('Particle collision: approximate BSP brush traces with supported static brush entities; supported mode-1/2 responses and lifetime killing use scalar plane caches. Source VPhysics shapes, SIMD precision and boundary epsilon differ.')
+                warn("Particle collision assumes SFM's Expensive Particle Sim is enabled. Its current SFM toggle state is not captured by this conversion.")
             except Exception as exc:
                 collision_report={'shot':shot.element.name,'production_enabled':False,'reason':str(exc)}
                 warn('Particle trace collision unavailable: '+str(exc))
@@ -1207,7 +1211,7 @@ def convert(job):
                     if tint_required(descriptor):
                         try:
                             tint_provider,tint_report=prepare_tint(shot,descriptor,scene,assets,session.fps,scale=SCALE,settings=job.get('particle_tint_settings'))
-                            warn('Particle tint: approximate static map lighting sampled at birth; Source step timing, dynamic styles and prop/displacement occlusion remain unverified.')
+                            warn('Particle tint: approximate static map lighting; the conversion report records birth-time or collection-step sampling. Source timing, dynamic styles and prop/displacement occlusion remain unverified.')
                         except Exception as exc:
                             tint_report={'map':shot.map,'available':False,'reason':str(exc)}
                             warn('Particle tint unavailable: '+str(exc))
@@ -1215,7 +1219,10 @@ def convert(job):
                 descriptor['bake']=bake_particles(dag,descriptor,shot,scene,frames,seconds,session.fps,assets.particle_materials,Curves,SCALE,progress=lambda message:event('particles',message),experimental_decay=bool(job.get('experimental_delayed_decay',False)),experimental_pull=bool(job.get('experimental_pull',False)),experimental_spline=bool(job.get('experimental_spline',False)),experimental_partial_lock=bool(job.get('experimental_partial_lock',False)),collision_trace=collision_trace,tint_provider=tint_provider,model_factory=model_factory,simulation_contexts={} if job.get('experimental_parent',False) else None,retain_leaf_contexts=False,development_pull_lock=bool(job.get('experimental_pull_lock',False)),development_noise=bool(job.get('experimental_noise',False)),particle_frame_step=int(job.get('particle_frame_step',1)),physics_capture=physics_capture)
                 if tint_report is not None:
                     descriptor['tint_lighting']={**tint_report,'available':tint_provider is not None,
-                        'lighting_queries':len(tint_provider.query_records) if tint_provider else 0,
+                        **(tint_provider.sampling_report() if tint_provider else {}),
+                        'lighting_queries':len(tint_provider.query_records)+sum(tint_provider.particle_queries.values()) if tint_provider else 0,
+                        'birth_position_queries':sum(tint_provider.particle_queries.values()) if tint_provider else 0,
+                        'birth_position_samples':tint_provider.particle_query_samples if tint_provider else [],
                         'parent_cache_reads':len(tint_provider.parent_reads) if tint_provider else 0}
                 from particle_validation import converted as particle_converted
                 descriptor['converted']=bool(descriptor['bake']) and all(particle_converted(r) for r in descriptor['bake'])

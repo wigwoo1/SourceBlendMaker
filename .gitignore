@@ -5,6 +5,7 @@ dist/
 *.spec
 source/diagnostics/*
 !source/diagnostics/sourceblendmaker_capture.py
+!source/diagnostics/README.txt
 source/outputs/
 settings.json
 *.log

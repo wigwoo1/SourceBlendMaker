@@ -71,7 +71,7 @@ class History:
     def __init__(self,config,snapshot,step=1/120):
         if not math.isfinite(step) or step<=0:raise ValueError('Invalid child-control-point history step')
         self.config=dict(config);self.snapshot=snapshot;self.step=step
-        self._tick=-1;self._events={}
+        self._tick=-1;self._events={};self._write_runs={}
 
     def query(self,clock):
         if not math.isfinite(clock) or clock<0:raise ValueError('Invalid child-control-point history clock')
@@ -82,9 +82,26 @@ class History:
             for cp,position in updates(self.config,snapshot).items():
                 events=self._events.setdefault(cp,[])
                 if not events or events[-1][1]!=position:events.append((current,position))
+                runs=self._write_runs.setdefault(cp,[])
+                if runs and runs[-1][1]==current-1 and runs[-1][2]==position:
+                    runs[-1]=(runs[-1][0],current,position)
+                else:
+                    runs.append((current,current,position))
             self._tick=current
         result={}
         for cp,events in self._events.items():
             index=bisect.bisect_right(events,tick,key=lambda item:item[0])-1
             if index>=0:result[cp]=events[index][1]
+        return result
+
+    def writes(self,clock):
+        """Return each latest assignment time and position, including equal writes."""
+        self.query(clock)
+        tick=math.floor(clock/self.step+1e-9)
+        result={}
+        for cp,runs in self._write_runs.items():
+            index=bisect.bisect_right(runs,tick,key=lambda run:run[0])-1
+            if index>=0:
+                _,last,position=runs[index]
+                result[cp]=(min(tick,last)*self.step,position)
         return result

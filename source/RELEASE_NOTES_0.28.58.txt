@@ -1,0 +1,46 @@
+SourceBlendMaker 0.28.58
+
+This release includes the current tested particle conversion work since 0.28.57.
+Reconvert a session to apply the changes to an existing exported project.
+
+- Additional supported linked particle graphs share an ordered simulation,
+  retaining child delays, parent positions, control-point motion and supported
+  pull/translation-lock combinations. Collection startup particles are created
+  separately from regular emitter births and share the authored capacity.
+- Supported chronological particles can sample real static BSP lighting through
+  the existing map-light tint option, with collection and parent cache ownership.
+- SpriteCard texture playback uses particle age and authored rates even when the
+  PCF carries animation_fit_lifetime. The installed SpriteCard renderer ignores
+  that flag. CPU billboard lifetime-fit behavior remains separately guarded.
+- Supported cached collision modes retain their plane caches and particle death
+  writes; collision support remains restricted to validated scene contexts.
+- Missing particle attachment controls now report the required control-point
+  number. Unused sparse control slots no longer break static attachment sampling.
+- If a saved session references an outdated PCF but fallback lookup finds the
+  effect, the resolved PCF is now also packed. Missing old references remain
+  visible as warnings rather than being silently discarded.
+- GUI explanations clarify map-light color sampling and force/attachment options.
+- Release staging includes the manually runnable SFM capture script and its
+  instructions. Local diagnostic reports and user session data are excluded.
+
+Animation keyframe sampling is included: choose a target keyframe rate while
+retaining the session playback rate. Blender interpolates retained model/bone/
+facial-flex keys. Particle frame sampling is a separate setting and holds particle
+geometry between samples; it does not interpolate particle simulation.
+
+Source validation: 1,122 Python tests, 1,056 passed and 66 skipped outside Blender.
+Focused native Blender checks include full particle graph bakes, packed-texture
+save/reopen, reviewed Cycles renders and a normal short DMX conversion with a CP1
+pull target and byte-verified packed PCF. Package verification is recorded in the
+release validation receipt after the executable and extracted worker are tested.
+
+Recorded installed-particle outcomes: 2,310 visible plus three expected-empty of
+5,648 distinct definition variants (40.95%). There are 3,335 unresolved variants,
+including 2,876 built-in variants. These counts include historical diagnostic
+builds and are not exact SFM visual parity or overall project completion.
+
+Still incomplete: unsupported parent/model contexts and feature combinations,
+additional collision/filtering behavior, some noise initializers and force timing,
+CPU zero-lifetime texture boundaries, Source texture frame blending, native random
+streams and direct visual matching. Experimental options remain opt-in. Enabling
+every option cannot make unsupported combinations work.

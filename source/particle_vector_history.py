@@ -7,6 +7,7 @@ birth-relative fade writes still need Source runtime comparison.
 import math
 from collections import deque
 from particle_scalar_oscillation import f32, wave
+from particle_speed_limit import OPERATOR as SPEED_LIMIT
 
 DEFAULTS = {'oscillation field': 0, 'offset instead of accelerate position': False,
             'oscillation rate min': (0., 0., 0.), 'oscillation rate max': (0., 0., 0.),
@@ -117,6 +118,19 @@ def advance(operators, position, previous, color, initial_color, time, lifetime,
             force = tuple(a+b for a,b in zip(force, spatial))
             position, previous = movement(position, previous, tuple(g+a for g,a in zip(gravity, force)),
                                           dt, prior_dt, float(p.get('drag', 0.)))
+        elif name == SPEED_LIMIT:
+            from particle_chronological_emission import strength
+            from particle_speed_limit import position as limit_position, settings as limit_settings
+            clock = p.get('_collection_birth', 0.) + time
+            if strength(p, clock) > 0.:
+                limit = p.get('_speed_limit') or limit_settings(p)
+                speed = limit['maximum_velocity']
+                if limit['control_point'] >= 0:
+                    control = p.get('_speed_control_at_clock')
+                    if control is None:
+                        raise ValueError('Particle speed limit requires an imported control point')
+                    speed = control(limit['control_point'], clock)[limit['component']] / p.get('_speed_units', 1.)
+                position = limit_position(position, previous, speed, dt, p.get('_speed_units', 1.))
         elif name == 'Oscillate Vector':
             change = increment(p, time, lifetime, dt)
             if p['oscillation field'] == 0:

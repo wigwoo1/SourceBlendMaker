@@ -35,6 +35,11 @@ class ParentInitializerTests(unittest.TestCase):
         initializer=Initializer({'Random Parent Particle Distribution':True,'Particle Increment Amount':.5,'Inherited Velocity Scale':1})
         self.assertEqual(initializer.initialize(self.snapshot(),.75,.5,.5),((14.,0.,0.),(8.,0.,0.)))
 
+    def test_delayed_birth_uses_child_clock_with_parent_position_buffers(self):
+        initializer=Initializer({'Inherited Velocity Scale':1})
+        self.assertEqual(initializer.initialize(self.snapshot(),.25,.5,child_time=.5),
+                         ((6.,0.,0.),(2.,0.,0.)))
+
     def test_empty_parent_kills_birth_without_advancing_cursor(self):
         initializer=Initializer({})
         self.assertIsNone(initializer.initialize(Snapshot.capture(0,1,(),(),()),1,.1))

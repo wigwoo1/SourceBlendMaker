@@ -1,7 +1,17 @@
 import math,random,unittest
-from particle_tint_color import blend,color,settings,validate
+from particle_tint_color import blend,color,lit_parameters,settings,validate
 
 class TintColorTests(unittest.TestCase):
+    def test_per_particle_defaults_and_light_bias_use_the_shared_blend(self):
+        defaults=lit_parameters({})
+        self.assertEqual(defaults['color1'],(255,255,255,255))
+        self.assertEqual(defaults['color2'],defaults['color1'])
+        self.assertEqual(color(defaults,defaults['color1'],random.Random(1),lambda p:(0,0,0,0)),[1.,1.,1.])
+        p=lit_parameters({'light bias':.75,'tint blend mode':4,'color1':[92,115,69,255],'color2':[92,115,69,255]})
+        rgb=color(p,p['color1'],random.Random(1),lambda p:(0,255,64,0))
+        self.assertAlmostEqual(rgb[0],((23/255+.055)/1.055)**2.4)
+        self.assertAlmostEqual(rgb[1],((115/255+.055)/1.055)**2.4)
+        self.assertLess(rgb[2],((69/255+.055)/1.055)**2.4)
     def test_provider_preflight_rejects_invalid_cp_and_threshold(self):
         for params in ({'tint_perc':math.nan},{'tint_perc':2},{'tint control point':64},
                        {'tint control point':1.5},{'tint update movement threshold':-1},

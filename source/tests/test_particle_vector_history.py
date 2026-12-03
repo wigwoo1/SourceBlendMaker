@@ -47,6 +47,41 @@ class OrderedVectorTests(unittest.TestCase):
         for actual, expected in zip(position, (.013, -.026, .039)):
             self.assertAlmostEqual(actual, expected, places=7)
 
+    def test_speed_cap_updates_current_position_and_preserves_previous(self):
+        from particle_vector_history import advance
+        cap=operator('Movement Max Velocity',{'Maximum Velocity':8.})
+        move=operator('Movement Basic',{'gravity':(16.,0.,0.)})
+        args=((2.,0.,0.),(0.,0.,0.),(.5,)*3,(.5,)*3,.25,2.,.25,.25)
+        forward=advance([move,cap],*args)
+        backward=advance([cap,move],*args)
+        self.assertEqual(forward[1],(2.,0.,0.))
+        self.assertAlmostEqual(forward[0][0],4.,places=6)
+        self.assertAlmostEqual(backward[0][0],5.,places=6)
+
+    def test_speed_control_uses_selected_component_and_collection_time(self):
+        from particle_vector_history import advance
+        queries=[]
+        def control_at(cp,clock):
+            queries.append((cp,clock))
+            return (0.,2.,16.)
+        parameters={'Override Max Velocity from this CP':3,'Override CP field':5,
+                    '_collection_birth':1.,'_speed_units':.5,'_speed_control_at_clock':control_at}
+        current,previous,_=advance([operator('Movement Max Velocity',parameters)],
+            (10.,0.,0.),(2.,0.,0.),(.5,)*3,(.5,)*3,.25,2.,.25,.25)
+        self.assertEqual(queries,[(3,1.25)])
+        self.assertEqual(previous,(2.,0.,0.))
+        self.assertAlmostEqual(current[0],6.,places=6)
+
+    def test_speed_limit_activation_is_a_gate_and_not_a_strength_blend(self):
+        from particle_vector_history import advance
+        cap=operator('Movement Max Velocity',{'Maximum Velocity':8.,'operator start fadein':.5,
+                                               'operator end fadein':1.})
+        args=((10.,0.,0.),(0.,0.,0.),(.5,)*3,(.5,)*3)
+        before=advance([cap],*args,.25,2.,.25,.25)
+        during=advance([cap],*args,.75,2.,.25,.25)
+        self.assertEqual(before[0],args[0])
+        self.assertAlmostEqual(during[0][0],2.,places=6)
+
     def test_rgb_clamps_each_tick_and_fade_order_matters(self):
         p = self.oscillator(field=6)
         p['oscillation rate min'] = p['oscillation rate max'] = (128., -128., 0.)

@@ -52,6 +52,9 @@ def bake(system,definition,descriptor,shot,scene,frames,seconds,material,curves_
         else:gates.append((a,b))
     rng=random.Random(particle_seed(descriptor,definition))
     initial={m['function']:m['parameters'] for m in enabled(definition,'initializers')}
+    from particle_chronological_emission import unconditional_strength
+    if not unconditional_strength(initial.get('Rotation Random', {})):
+        raise ValueError('Rotation Random birth gates require the shared particle bake')
     sheet=json.loads(material.get('sfm_particle_sheet','{}'))
     renderer=parameters(definition,'renderers','render_animated_sprites')
     sequence=initial.get('Sequence Random',{})
@@ -69,6 +72,10 @@ def bake(system,definition,descriptor,shot,scene,frames,seconds,material,curves_
         material=material_with_sheet_uv(material)
     if float(initial.get('Color Random',{}).get('tint_perc',0))!=0:raise ValueError('Lighting/control-point particle color tint is unsupported')
     for operator in enabled(definition,'operators'):
+        if operator['function'] == 'Rotation Basic':
+            from particle_rotation_remap import basic_rotation_fades
+            if any(basic_rotation_fades(operator['parameters'])):
+                raise ValueError('Rotation Basic strength fades require the shared particle bake')
         if operator['function'] in ('Color Fade','Alpha Fade and Decay'):
             p=operator['parameters']
             if any(float(p.get(key,0))!=0 for key in ('operator start fadein','operator end fadein','operator start fadeout','operator end fadeout','operator fade oscillate')):
@@ -106,7 +113,12 @@ def bake(system,definition,descriptor,shot,scene,frames,seconds,material,curves_
         if operator['function'] not in ('Alpha Fade In Random','Alpha Fade Out Random'):continue
         word='in' if operator['function']=='Alpha Fade In Random' else 'out'
         if word in fades:raise ValueError('Repeated alpha fade operators are unsupported')
-        p=operator['parameters'];minimum=float(p.get(f'fade {word} time min',.25));maximum=float(p.get(f'fade {word} time max',.25))
+        p=operator['parameters']
+        if word=='out':
+            from particle_random_fade import RandomFade
+            fades[word]=RandomFade(operator['function'],p)
+            continue
+        minimum=float(p.get(f'fade {word} time min',.25));maximum=float(p.get(f'fade {word} time max',.25))
         if not all(math.isfinite(value) for value in (minimum,maximum)) or minimum<0 or maximum<minimum:raise ValueError('Invalid alpha fade range')
         if float(p.get(f'fade {word} time exponent',1))!=1:raise ValueError('Biased random alpha fade durations are unsupported')
         fades[word]=(minimum,maximum)
@@ -138,7 +150,13 @@ def bake(system,definition,descriptor,shot,scene,frames,seconds,material,curves_
         opacity=random_float_exp(rng,*alpha_bounds(initial,base_color[3]),alpha.get('alpha_random_exponent',1))/255
         rgb=linear_color(color_bytes(initial,base_color,rng))
         angle=rotation_angle(initial,rng)
-        sampled_fades={f'fade_{word}':minimum if minimum==maximum else rng.uniform(minimum,maximum) for word,(minimum,maximum) in fades.items()}
+        sampled_fades={}
+        for word,settings in fades.items():
+            if word=='out':
+                sampled_fades['fade_out']=settings.sample(rng)
+            else:
+                minimum,maximum=settings
+                sampled_fades['fade_in']=minimum if minimum==maximum else rng.uniform(minimum,maximum)
         sampled_sequence=sequence_context.next() if sequence_context else sequence_min
         from particle_sprite_state import sample_yaw_flip,sprite_uvs
         flip=sample_yaw_flip(initial['Rotation Yaw Flip Random'],rng) if 'Rotation Yaw Flip Random' in initial else False
@@ -189,7 +207,7 @@ def bake(system,definition,descriptor,shot,scene,frames,seconds,material,curves_
     def phase(value,a,b):
         f=math_node('DIVIDE',math_node('SUBTRACT',value,a),b-a) if a!=b else math_node('SUBTRACT',1,math_node('LESS_THAN',value,b))
         return math_node('MINIMUM',1,math_node('MAXIMUM',0,f))
-    if any(m['function']=='Alpha Fade and Decay' for m in enabled(definition,'operators')):
+    if any(m['function'] in ('Alpha Fade and Decay','Alpha Fade Out Random') for m in enabled(definition,'operators')):
         from particle_maintained_alpha import build as build_alpha
         opacity=build_alpha(math_node,enabled(definition,'operators'),age,lifetime,attribute('alpha'),attribute)
     else:
@@ -269,4 +287,6 @@ def bake(system,definition,descriptor,shot,scene,frames,seconds,material,curves_
         from particle_refraction_snapshot import snapshot
         snapshots=snapshot(scene,obj,frames,curves_factory)
         return {'effect':definition['name'],'rendered':True,'geometry_generated':True,'visible_sample_count':sum(not h for h in hidden),'approximate':True,'method':'evaluated maintained refraction frame meshes','frame_meshes':len(snapshots),'particle_slots':count,'limitations':['Source maintained simulation is approximate','Evaluated snapshots increase file size','Refraction compositor installation required']}
-    return {'effect':definition['name'],'rendered':True,'geometry_generated':True,'visible_sample_count':sum(not h for h in hidden),'approximate':True,'method':'native maintained sprite geometry nodes','particle_slots':count,'vertices':len(vertices),'emission_gates':gates,'texture_sheet_sequences':len(sheet),'sampled_fade_ranges':{word:list(bounds) for word,bounds in fades.items()},'limitations':['Source RNG/velocity noise and drag ticks are approximate','Slot lifetime/radius/fade/sequence samples repeat across replacement births','Texture sheet playback uses stepped frames; Source playback phase/blending and exact fade easing are not verified','Moving control points are unsupported']}
+    sampled_fade_ranges={word:([settings.minimum,settings.maximum] if word=='out' else list(settings))
+                         for word,settings in fades.items()}
+    return {'effect':definition['name'],'rendered':True,'geometry_generated':True,'visible_sample_count':sum(not h for h in hidden),'approximate':True,'method':'native maintained sprite geometry nodes','particle_slots':count,'vertices':len(vertices),'emission_gates':gates,'texture_sheet_sequences':len(sheet),'sampled_fade_ranges':sampled_fade_ranges,'limitations':['Source RNG/velocity noise and drag ticks are approximate','Slot lifetime/radius/fade/sequence samples repeat across replacement births','Texture sheet playback uses stepped frames; Source playback phase/blending and exact fade easing are not verified','Moving control points are unsupported']}

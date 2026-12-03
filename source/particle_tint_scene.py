@@ -2,11 +2,10 @@
 import math
 from particle_tint_provider import SceneTintProvider
 from particle_tint_map_query import MapTintQuery
+from particle_tint_color import uses_map_light
 
 def required(descriptor):
-    return any(m.get('function','').casefold()=='color random' and
-               m.get('parameters',{}).get('operator enabled',True) and
-               float(m.get('parameters',{}).get('tint_perc',0))!=0
+    return any(uses_map_light(m)
                for d in descriptor.get('definitions',[]) for m in d.get('modules',{}).get('initializers',[]))
 
 def prepare(shot,descriptor,scene,assets,fps,*,scale=.0254,settings=None):

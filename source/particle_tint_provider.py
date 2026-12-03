@@ -30,8 +30,51 @@ class SceneTintProvider:
         self.collections={i:CollectionColor() for i in self.definitions}
         self.histories={i:History() for i in self.definitions}
         self.caches={};self.query_records=[];self.parent_reads=[]
+        self.particle_queries={};self.particle_query_samples=[]
+        self.birth_context_calls=0;self.collection_step_batches=0
+
+    def sampling_report(self):
+        modes=[]
+        if self.birth_context_calls:modes.append('individual birth time')
+        if self.collection_step_batches:modes.append('host-step endpoint CP buffers, once per initializer birth batch')
+        return {'sampling':'; '.join(modes) if modes else 'No tint samples requested',
+                'birth_context_calls':self.birth_context_calls,
+                'collection_step_batches':self.collection_step_batches}
+
+    def at_particle(self,definition,world_position,shot_time):
+        identity=definition.get('instance_id')
+        if identity not in self.definitions or not math.isfinite(shot_time):
+            raise ValueError('Invalid per-particle map light context')
+        position=InitializerCache.position(tuple(float(v)/self.scale for v in world_position))
+        packed=InitializerCache.bytes(self.light_query(None,position,shot_time))
+        count=self.particle_queries.get(identity,0)
+        if count<8:
+            self.particle_query_samples.append(dict(instance=identity,time=shot_time,point=position,packed=packed))
+        self.particle_queries[identity]=count+1
+        return packed
 
     def __call__(self,definition,parameters,shot_time,simulation_time):
+        value=self._sample(definition,parameters,shot_time,simulation_time,
+            lambda cp:tuple(float(v)/self.scale for v in self.control_position(cp,shot_time)))
+        self.birth_context_calls+=1
+        return value
+
+    def at_collection_step(self,definition,parameters,shot_time,simulation_time,control_points):
+        """Use the solver's current CP buffers, already expressed in Source units.
+
+        These include inherited/operator-written CPs. The ordinary Blender
+        object callback cannot represent those writes. The caller supplies the
+        host endpoint rather than a child's local clock or individual birth.
+        """
+        def position(cp):
+            if cp not in control_points:
+                raise ValueError('Particle tint control point unavailable: '+str(cp))
+            return control_points[cp]
+        value=self._sample(definition,parameters,shot_time,simulation_time,position)
+        self.collection_step_batches+=1
+        return value
+
+    def _sample(self,definition,parameters,shot_time,simulation_time,control_position):
         validate(parameters)
         if not all(math.isfinite(v) for v in (shot_time,simulation_time)):
             raise ValueError('Finite tint birth times required')
@@ -43,8 +86,7 @@ class SceneTintProvider:
         if history.times and shot_time<history.times[-1]:
             raise ValueError('Tint births must be chronological within a collection')
         cp=int(parameters.get('tint control point',0))
-        position=tuple(float(v)/self.scale for v in self.control_position(cp,shot_time))
-        position=InitializerCache.position(position)
+        position=InitializerCache.position(control_position(cp))
         signature=hashlib.sha256(json.dumps(parameters,sort_keys=True).encode()).hexdigest()
         key=(identity,signature)
         if key not in self.caches:

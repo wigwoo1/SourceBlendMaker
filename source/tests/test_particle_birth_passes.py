@@ -51,10 +51,20 @@ class BirthPassTests(unittest.TestCase):
             {1:Context()}),order=execution_order(modules))
         self.assertEqual(fields[9],23);self.assertEqual([s['index'] for s in history],[1,0])
 
+    def test_distinct_color_fields_and_both_velocity_noise_writers_run(self):
+        modules = [
+            module('Velocity Noise'),
+            module('Color Random', **{'output field': 22}),
+            module('Color Random'),
+            module('Color Random', **{'output field': 22}),
+            module('Velocity Noise'),
+        ]
+        self.assertEqual(execution_order(modules), [1, 2, 0, 4])
+
     def test_incomplete_multi_attribute_callbacks_and_custom_fields_are_explicit(self):
         for name in ('Position From Control Points','Position Along Path Sequential'):
             with self.assertRaisesRegex(ValueError,'multi-attribute'):execution_order([module(name)])
-        with self.assertRaisesRegex(ValueError,'color/alpha'):execution_order([module('Alpha Random',**{'output field':16})])
+        with self.assertRaisesRegex(ValueError,'alpha field'):execution_order([module('Alpha Random',**{'output field':16})])
         with self.assertRaisesRegex(ValueError,'shared timing/strength'):
             execution_order([module('Velocity Noise',**{'operator start fadein':1})])
         with self.assertRaisesRegex(ValueError,'unverified initializer pass'):execution_order([module('Unknown')])

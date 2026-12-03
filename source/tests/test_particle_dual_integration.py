@@ -25,6 +25,19 @@ MATERIAL={'sfm_particle_shader':'SpriteCard','sfm_particle_dual_sequence':True,
 
 
 class DualIntegrationPlanningTests(unittest.TestCase):
+    def test_spritecard_plan_uses_rates_when_authored_lifetime_fit_is_enabled(self):
+        d=definition();renderer=d['modules']['renderers'][0]['parameters']
+        renderer['animation_fit_lifetime']=True
+        config=plan(d,sheet(),material=MATERIAL)
+        self.assertTrue(config['spritecard_fit_lifetime_ignored'])
+        self.assertFalse(config['texture_renderer']['animation_fit_lifetime'])
+        self.assertTrue(renderer['animation_fit_lifetime'])
+        # A lifetime cleared by collision cannot alter either sequence clock.
+        alive={'sequence':0,'secondary_sequence':4,'lifetime':1.}
+        killed={**alive,'lifetime':0.}
+        self.assertEqual(sample(config['dual_sequence'],sheet(),alive,.25,{}),
+                         sample(config['dual_sequence'],sheet(),killed,.25,{}))
+
     def test_supported_definition_reaches_material_aware_plan(self):
         config=plan(definition(),sheet(),material=MATERIAL)
         self.assertEqual(config['dual_sequence']['blend_mode'],1)
@@ -58,9 +71,11 @@ class DualSequenceBakeTests(unittest.TestCase):
         for key,value in MATERIAL.items():self.base.material[key]=value
         self.base.material['sfm_particle_sheet']=json.dumps(sheet())
 
-    def bake(self):
+    def bake(self,fit_lifetime=False):
         from particle_bake import bake
-        return bake(fixture.System(),{'definitions':[definition()],'control_points':[{'id':'cp0'}],'random_seed':1},
+        d=definition()
+        d['modules']['renderers'][0]['parameters']['animation_fit_lifetime']=fit_lifetime
+        return bake(fixture.System(),{'definitions':[d],'control_points':[{'id':'cp0'}],'random_seed':1},
                     fixture.Shot(),self.base.scene,[1,6],[0.,.5],10.,{'fixture.vmt':self.base.material},fixture.Curves,scale=1.)
 
     def objects(self):
@@ -77,6 +92,14 @@ class DualSequenceBakeTests(unittest.TestCase):
         self.assertNotEqual(values[0],values[1])
         self.assertEqual(records[0]['dual_sequence']['zoom'],4)
         self.assertTrue(all(len(o.data.uv_layers)==5 for o in self.objects()))
+
+    def test_actual_baker_accepts_ignored_spritecard_lifetime_fit_setting(self):
+        records=self.bake(fit_lifetime=True)
+        self.assertFalse(records[0].get('reason'),records)
+        self.assertTrue(records[0]['spritecard_fit_lifetime_ignored'])
+        snapshots=self.snapshot()
+        self.assertEqual(len(snapshots),2)
+        self.assertNotEqual(snapshots[0],snapshots[1])
 
     def test_secondary_birth_writes_preserve_primary_in_both_paths(self):
         from mathutils import Matrix

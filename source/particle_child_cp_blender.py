@@ -27,15 +27,32 @@ class ControlPointView:
 
     @property
     def matrix_world(self):
+        time=self.shot_start+(self.scene.frame_current+self.scene.frame_subframe-1)/self.fps
+        return self.resolve(time)[0]
+
+    def resolve(self,time):
         from mathutils import Vector
         from particle_sim import simulation_at
-        time=self.shot_start+(self.scene.frame_current+self.scene.frame_subframe-1)/self.fps
+        from particle_clock_inverse import real_time
         clock=simulation_at(self.history.segments,time)
-        try:position=self.history.query(max(0.,clock)).get(self.index)
+        start_time=getattr(self.history,'start_time',self.history.segments[0].start)
+        try:
+            write=(self.history.writes(max(0.,clock)).get(self.index)
+                   if time>=start_time else None)
         finally:self.set_time(time)
-        base=self.parent.evaluated_get(self.scene.view_layers[0].depsgraph).matrix_world.copy()
-        if position is not None:base.translation=Vector(position)*self.scale
-        return base
+        if isinstance(self.parent,ControlPointView):
+            base,previous_time=self.parent.resolve(time)
+        else:
+            base=self.parent.evaluated_get(self.scene.view_layers[0].depsgraph).matrix_world.copy()
+            previous_time=float('-inf')
+        if write is not None:
+            clock_time,position=write
+            write_time=real_time(self.history.segments,clock_time,side='left',minimum_time=start_time)
+            # Parent simulation precedes its children on an equal-time step.
+            if write_time>=previous_time:
+                base.translation=Vector(position)*self.scale
+                previous_time=write_time
+        return base,previous_time
 
     def evaluated_get(self,_depsgraph):return self
 
@@ -49,6 +66,7 @@ def overlay(context,config,descriptor,controls,scene,shot_start,fps,scale,set_ti
     if history is None:
         history=History(config,context.snapshot)
         history.segments=context.segments
+        history.start_time=min((birth.time for birth in context.births),default=shot_start)
         context.child_cp_history=history
     # The supported source births occur together, so this is the maximum
     # writable active prefix. Unwritten CPs must not inflate the highest used

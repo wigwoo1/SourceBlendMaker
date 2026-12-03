@@ -29,5 +29,6 @@ class CombinedFadeTests(unittest.TestCase):
         p={'start_fade_in_time':.5,'end_fade_in_time':.5,
            'start_fade_out_time':1,'end_fade_out_time':0}
         self.assertEqual(update(p,.5,1,.3,.8),(.3,False))
-        for life in (0,-1,float('nan')):
+        self.assertEqual(update({},0,0,1,1),(1,True))
+        for life in (-1,float('nan')):
             with self.assertRaises(ValueError):update({},0,life,1,1)

@@ -68,6 +68,15 @@ def animation_rate(renderer):
     if not math.isfinite(rate) or rate<0:raise ValueError('Invalid particle animation rate')
     return rate
 
+def renderer_parameters(renderer,*,spritecard=False):
+    """Bind the installed renderer's clock without altering authored settings.
+
+    SpriteCard's draw path uses age and animation rates; its lifetime-fit flag
+    belongs to the separate CPU billboard path. In particular, a collision
+    clearing lifetime must not turn a SpriteCard clock into age / zero.
+    """
+    return {**renderer,'animation_fit_lifetime':False} if spritecard else dict(renderer)
+
 def coordinates(sheet,sequence,age,lifetime,renderer,diagnostics=None):
     if not sheet:return ((0,0),(1,0),(1,1),(0,1))
     key=str(int(sequence))

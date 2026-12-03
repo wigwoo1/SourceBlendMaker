@@ -144,6 +144,8 @@ def sprite_material(assets,path,experimental_refraction=False,scene=None,time_of
     else:
         tex=nodes.new('ShaderNodeRGB');tex.outputs[0].default_value=(1,1,1,1);texture_color=tex.outputs[0]
         opacity=nodes.new('ShaderNodeValue');opacity.outputs[0].default_value=1;texture_alpha=opacity.outputs[0]
+    if vmt.get_int('$ignorez',0):
+        material['sfm_particle_approximation']+=f'; {path} requests $ignorez and can be occluded by geometry in Blender'
     material_color,kind=vmt.get_vector('$color',(1,1,1));material_color=list(material_color)[:3]
     if len(material_color)==1:material_color*=3
     if len(material_color)!=3:raise ValueError('Invalid particle material color')
@@ -280,6 +282,7 @@ class Definitions:
                 if failures:raise FileNotFoundError(str(exc)+'; recorded PCFs: '+'; '.join(failures)) from None
                 raise
         definitions=[];dependencies=set(hints);occurrences={}
+        if path is not None:dependencies.add(path)
         def strings(value):
             if isinstance(value,str):
                 normalized=value.replace('\\','/')

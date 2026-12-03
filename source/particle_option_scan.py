@@ -1,4 +1,6 @@
 """Read-only option detection. Authored feature presence is not conversion proof."""
+from particle_tint_color import uses_map_light
+
 LABELS = {
     'experimental_noise': 'Particle noise initializers',
     'experimental_pull_lock': 'Forces with translation locks',
@@ -32,8 +34,8 @@ def detect(definition, material=None):
         if name in ('Remap Noise to Scalar', 'Velocity Noise'): add('experimental_noise', name)
         if name in ('Position From Parent Particles', 'Inherit Initial Value From Parent Particle'):
             add('experimental_parent', name)
-        if name == 'Color Random' and float(p.get('tint_perc', 0)) != 0:
-            add('experimental_tint', 'Color Random samples map lighting')
+        if uses_map_light(m):
+            add('experimental_tint', name + ' samples map lighting')
         if name == 'Position Along Ring' and p.get('even distribution', False):
             add('experimental_spline', 'Evenly distributed ring positions')
     for m in operators:

@@ -9,6 +9,13 @@ def snapshot(time,points,ids=None):
 
 
 class ChildControlPointTests(unittest.TestCase):
+    def test_equal_writes_keep_timestamp_and_retained_value_after_death(self):
+        history=History(settings({}),lambda time,step:snapshot(time,[(2,0,0)] if time<1 else []),step=.25)
+        self.assertEqual(history.writes(2),{0:(.75,(2.,0.,0.))})
+        self.assertEqual(history.writes(.5),{0:(.5,(2.,0.,0.))})
+        self.assertEqual(history.writes(0),{0:(0.,(2.,0.,0.))})
+        self.assertEqual(len(history._write_runs[0]),1)
+
     def test_active_buffer_order_and_source_units_are_preserved(self):
         config=settings({'First control point to set':3,'first particle to copy':1,'# of control points to set':8})
         source=snapshot(0,[(10,0,0),(20,1,2),(30,3,4)],[7,2,9])
@@ -22,7 +29,7 @@ class ChildControlPointTests(unittest.TestCase):
 
     def test_blender_bridge_only_declares_control_points_that_can_be_written(self):
         from particle_child_cp_blender import overlay
-        context=NS(instance_id=0,births=[object()]*3,snapshot=lambda *_:None,segments=[])
+        context=NS(instance_id=0,births=[NS(time=0.)]*3,snapshot=lambda *_:None,segments=[])
         descriptor={'control_points':[{'id':'origin'}]};origin=object()
         points,controls=overlay(context,settings({'# of control points to set':35}),descriptor,
             {'origin':origin},None,0,24,.0254,lambda _:None)

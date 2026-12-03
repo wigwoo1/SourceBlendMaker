@@ -8,11 +8,12 @@ bpy=fixture.bpy
 class YawRampBakeTests(unittest.TestCase):
     def setUp(self):
         self.base=fixture.SpriteCardYawBakeTests();self.base.setUp()
-    def bake(self,disabled=False,no_initializer=False):
+    def bake(self,disabled=False,no_initializer=False,simple=False):
         d=self.base.definition(yaw=0,roll=0)
         if no_initializer:d['modules']['initializers']=[m for m in d['modules']['initializers'] if m['function']!='Rotation Yaw Random']
-        d['modules']['operators'].append({'function':'Ramp Scalar Linear Random','parameters':{'ramp field':12,
-                  'ramp rate min':math.pi,'ramp rate max':math.pi,'operator enabled':not disabled}})
+        rates={'ramp rate':math.pi} if simple else {'ramp rate min':math.pi,'ramp rate max':math.pi}
+        d['modules']['operators'].append({'function':'Ramp Scalar Linear Simple' if simple else 'Ramp Scalar Linear Random',
+            'parameters':{'ramp field':12,'operator enabled':not disabled,**rates}})
         records=self.base.bake(d)
         self.assertTrue(all(not r.get('reason') for r in records),records)
     def spans(self,frame):
@@ -35,5 +36,11 @@ class YawRampBakeTests(unittest.TestCase):
     def test_ramp_works_from_default_yaw_without_initializer(self):
         self.bake(no_initializer=True)
         self.assertAlmostEqual(self.spans(6)[2],.2,places=5)
+    def test_simple_ramp_rotates_sprite_with_fixed_rate(self):
+        self.bake(simple=True)
+        x,y,z=self.spans(6)
+        self.assertAlmostEqual(x,0.,places=5)
+        self.assertAlmostEqual(y,.2,places=5)
+        self.assertAlmostEqual(z,.2,places=5)
 
 if __name__=='__main__':unittest.main(argv=[sys.argv[0]],verbosity=2)

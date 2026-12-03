@@ -4,6 +4,7 @@ Inputs use the caller's vector/quaternion types and world-unit convention.
 Partial locks use their separate displacement history and do not call this.
 """
 import math
+from particle_scalar_oscillation import f32
 
 
 def bind_matrix_query(control,scene,time_at_age,shot_start,fps):
@@ -32,6 +33,33 @@ def center(position, current_matrix, birth_position, birth_rotation, rotate=Fals
         rotation=current_matrix.to_quaternion()@birth_rotation.inverted()
         return current_matrix.translation+rotation@(position-birth_position)
     return position+current_matrix.translation-birth_position
+
+
+class TranslationStep:
+    """Full translation applied to both live position buffers in Source units."""
+
+    def __init__(self, parameters):
+        from particle_control import lock_settings
+
+        self.control_point, rotate = lock_settings(parameters)
+        if rotate:
+            raise ValueError('Chronological translation locks do not apply rotation')
+        self.previous_control = (0., 0., 0.)
+
+    def apply(self, particles, control, time, interval):
+        # The operator's context uses all-zero XYZ as its unset sentinel.
+        old = self.previous_control if any(self.previous_control) else control
+        self.previous_control = control
+        motion = tuple(f32(a - b) for a, b in zip(control, old))
+        if not any(motion):
+            return
+        reciprocal = f32(1. / interval)
+        for particle in particles:
+            age = f32(time - particle['creation'])
+            fraction = f32(min(age, interval) * reciprocal)
+            displacement = tuple(f32(delta * fraction) for delta in motion)
+            for field in ('current', 'previous'):
+                particle[field] = tuple(f32(x + dx) for x, dx in zip(particle[field], displacement))
 
 
 def bind_sampler(sampler,origins,birth_transforms,matrix_at_age,rotate=False,*,vector):

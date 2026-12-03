@@ -108,8 +108,18 @@ class EmitterTests(unittest.TestCase):
 
     def test_strength_timing_is_not_silently_ignored(self):
         m=module('emit_continuously',emission_rate=2)
-        m['parameters']['operator fade oscillate']=.5
-        with self.assertRaisesRegex(ValueError,'Oscillating emitter strength'):births([m],[Segment(0,1)],0)
+        m['parameters']['operator fade oscillate']=-.5
+        with self.assertRaisesRegex(ValueError,'Invalid emitter strength oscillation period'):
+            births([m],[Segment(0,1)],0)
+
+    def test_looping_emitters_with_tied_scene_times_preserve_clock_order(self):
+        emitters = [module('emit_continuously', emission_rate=rate, **{
+            'operator start fadeout': fade, 'operator end fadeout': fade,
+            'operator fade oscillate': period,
+        }) for rate, fade, period in ((1000., .05, 3.), (5000., .01, 5.), (50000., .025, 7.))]
+        result = births(emitters, [Segment(0., 5.)], 0)
+        self.assertGreater(len(result), 9000)
+        self.assertEqual([b.simulation_time for b in result], sorted(b.simulation_time for b in result))
 
     def test_capped_burst_spreads_and_respects_pause(self):
         emitter=module('emit_instantaneously',num_to_emit=5,**{'maximum emission per frame':2})

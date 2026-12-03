@@ -37,3 +37,21 @@ def settings(parameters):
     p['control point offset for fast collisions']=tuple(map(float,offset))
     p['collision group']=str(p['collision group']).upper()
     return p
+
+
+def cached_settings(parameters):
+    """Single chronological mode-1/2 constraint with validated query options."""
+    mode = parameters.get('collision mode', 0)
+    if isinstance(mode, bool) or mode not in (1, 2):
+        raise ValueError('Chronological cached collision requires mode 1 or 2')
+    # Reuse finite-value, filtering and unsupported-feature checks without
+    # changing the normal bake's mode-0-only gate.
+    p = settings({**parameters, 'collision mode': 0, 'kill particle on collision': True})
+    p.update({'collision mode': int(mode), 'kill particle on collision': bool(parameters.get('kill particle on collision', False))})
+    return p
+
+
+def mode_one_settings(parameters):
+    if parameters.get('collision mode', 0) != 1:
+        raise ValueError('Chronological cached collision requires mode 1')
+    return cached_settings(parameters)

@@ -1,0 +1,44 @@
+{
+  "version": "0.28.58",
+  "zip": "SourceBlendMaker-Windows-0.28.58.zip",
+  "zip_sha256": "9a0900da8a5b945fc180de3932129ffffe4821e8afe66eb55dc4fac21f88ca66",
+  "zip_bytes": 20470073,
+  "zip_crc_verified": true,
+  "matched_source_files": 877,
+  "gui_startup_verified": true,
+  "source_tests": {
+    "total": 1122,
+    "passed": 1056,
+    "skipped": 66,
+    "failures": 0
+  },
+  "extracted_tests": {
+    "total": 1122,
+    "passed": 1056,
+    "skipped": 66,
+    "failures": 0
+  },
+  "native_checks": [
+    {
+      "effect": "electrocuted_gibbed_blue_flash",
+      "frame_meshes": 27,
+      "native_save_reopen": true,
+      "packed_textures": true,
+      "original_pcf_bytes_verified": true,
+      "visible_render_pixels": 3021
+    },
+    {
+      "effect": "paint_splat_bounce_01",
+      "frame_meshes": 23,
+      "native_save_reopen": true,
+      "packed_textures": true,
+      "original_pcf_bytes_verified": true,
+      "visible_render_pixels": 4159
+    }
+  ],
+  "particle_output_coverage_percent": 40.95,
+  "unresolved_particle_variants": 3335,
+  "unresolved_builtin_variants": 2876,
+  "source_visual_parity_verified": false,
+  "scope": "Package startup, source hashes, extracted tests and two short native conversions; not overall converter completion."
+}

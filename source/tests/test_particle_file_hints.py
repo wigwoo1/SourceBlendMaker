@@ -52,4 +52,27 @@ class ParticleFileHintTests(unittest.TestCase):
         self.assertIn('custom/fire.pcf',result['dependencies'])
         self.assertEqual(result['recorded_pcf_files'],[{'path':'custom/fire.pcf','parsed':True}])
 
+    def test_fallback_and_cached_lookup_keep_the_resolved_pcf_as_a_dependency(self):
+        dm=datamodel.DataModel('pcf',1);root=dm.add_element('root')
+        effect=dm.add_element('fire')
+        root['particleSystemDefinitions']=datamodel.make_array([effect],datamodel.Element)
+        raw=dm.echo('keyvalues2',1).encode()
+        actual='particles/new_pack/fire.pcf'
+        class Mounts:
+            def glob(self,pattern):
+                return iter([(actual,io.BytesIO(raw))])
+        for hints in ([],['particles/old_pack/fire.pcf']):
+            with self.subTest(hints=hints):
+                assets=SimpleNamespace(cm=Mounts(),buffer=lambda path:None)
+                definitions=Definitions(assets)
+                session=datamodel.DataModel('sfm',1)
+                system=session.add_element('fire1','DmeParticleSystem')
+                system['particleSystemType']='fire'
+                for result in (definitions.describe(system,hints),definitions.describe(system,hints)):
+                    self.assertEqual(result['pcf'],actual)
+                    self.assertEqual(result['dependencies'].count(actual),1)
+                    if hints:
+                        self.assertIn(hints[0],result['dependencies'])
+                        self.assertFalse(result['recorded_pcf_files'][0]['parsed'])
+
 if __name__=='__main__':unittest.main()

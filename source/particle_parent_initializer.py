@@ -45,13 +45,20 @@ class Initializer:
             raise ValueError('Killed-parent dispatch filtering requires collection scheduling')
         self.cursor=0.
 
-    def initialize(self,snapshot,creation_time,timestep,random_value=None):
+    def initialize(self,snapshot,creation_time,timestep,random_value=None,*,child_time=None):
+        """Sample parent buffers at a fraction of the child's birth step.
+
+        Legacy callers use the parent clock for both times. Callers that
+        advance separate collections supply the child's current clock and
+        express creation_time and timestep in that clock.
+        """
         if snapshot is None:raise ValueError('Parent particle simulation is missing')
         if not snapshot.current:return None
         if self.random and random_value is None:raise ValueError('Parent selection requires a random draw')
         index,following=selection(len(snapshot.current),self.cursor,self.increment,
             random_value if self.random else None)
-        fraction=birth_fraction(creation_time,snapshot.time,timestep)
+        current_time=snapshot.time if child_time is None else child_time
+        fraction=birth_fraction(creation_time,current_time,timestep)
         current,previous=snapshot.sample(index,fraction,self.velocity_scale)
         self.cursor=following
         return current,previous

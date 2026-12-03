@@ -12,9 +12,9 @@ def definition(**parameters):
 
 class FadeOutTests(unittest.TestCase):
     def test_descending_authored_range(self):
-        d=definition(**{'fade out time min':.9,'fade out time max':.75})
+        d=definition(**{'fade out time min':.9,'fade out time max':.75,'ease in and out':False})
         class FixedRandom:
-            def uniform(self,a,b):return a+.25*(b-a)
+            def random(self):return .25
         sampled=birth_fades(d,FixedRandom())
         self.assertAlmostEqual(sampled[0],.8625)
         self.assertAlmostEqual(appearance(d,.9,1,3,sampled)[1],.1/.8625)
@@ -31,7 +31,7 @@ class FadeOutTests(unittest.TestCase):
         self.assertEqual(appearance(d,4,4,3)[1],0)
 
     def test_random_duration_is_sampled_once(self):
-        d=definition(**{'fade out time min':.2,'fade out time max':.8})
+        d=definition(**{'fade out time min':.2,'fade out time max':.8,'ease in and out':False})
         sampled=birth_fades(d,random.Random(17))
         self.assertTrue(.2<=sampled[0]<=.8)
         self.assertAlmostEqual(appearance(d,.9,1,3,sampled)[1],.1/sampled[0])
@@ -43,3 +43,14 @@ class FadeOutTests(unittest.TestCase):
         d=definition(**{'fade out time min':0,'fade out time max':0})
         self.assertEqual(appearance(d,.99,1,3)[1],1)
         self.assertEqual(appearance(d,1,1,3)[1],0)
+
+    def test_authored_bias_keeps_neutral_curve_and_samples_duration_exponent(self):
+        d=definition(**{'fade out time min':.25,'fade out time max':.75,'fade out time exponent':2.,
+                        'fade bias':.85,'ease in and out':False})
+        class FixedRandom:
+            def random(self):return .5
+        sampled=birth_fades(d,FixedRandom())
+        self.assertEqual(sampled[0],.375)
+        self.assertAlmostEqual(appearance(d,.90625,1,3,sampled)[1],.25)
+        d['modules']['operators'][0]['parameters'].pop('ease in and out')
+        self.assertAlmostEqual(appearance(d,.90625,1,3,sampled)[1],.15625)

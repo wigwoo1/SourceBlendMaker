@@ -120,6 +120,24 @@ class Context:
             if (self.scene.frame_current,self.scene.frame_subframe)!=previous:
                 self.scene.frame_set(previous[0],subframe=previous[1])
 
+
+def chronological_birth(context):
+    """Reuse evaluated model selection without creating a separate motion history.
+
+    The chronological caller has evaluated the scene at its collection clock.
+    Follow/lock motion remains outside this birth-only adapter.
+    """
+    if context.settings.get('follow') is not None or context.settings.get('motion'):
+        raise ValueError('Chronological model follow requires its own ordered integration')
+    def sample(creation_time, rng):
+        import bpy
+        state = State(context.binding, context.settings['position'], rng,
+                      bpy.context.evaluated_depsgraph_get())
+        return tuple(v/context.binding.scale for v in state.position), tuple(
+            v/context.binding.scale for v in state.previous_position)
+    sample.ignored_settings = context.settings.get('sfm_query_ignored_settings', {})
+    return sample
+
 def factory(session,imported,assets,scene,shot,fps,scale):
     from particle_model_pose_cache import PoseCache
     pose_cache=PoseCache(scene,shot,fps)

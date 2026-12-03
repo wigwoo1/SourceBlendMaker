@@ -1,9 +1,20 @@
 import sys,unittest,struct
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from particle_sheet import parse_resource,parse_vtf,coordinates,animation_rate
+from particle_sheet import parse_resource,parse_vtf,coordinates,animation_rate,renderer_parameters
 
 class SheetTests(unittest.TestCase):
+    def test_spritecard_clock_ignores_lifetime_fit_without_mutating_authoring(self):
+        sheet=parse_resource(self.resource())
+        authored={'animation_fit_lifetime':True,'animation rate':4,'use animation rate as FPS':True}
+        renderer=renderer_parameters(authored,spritecard=True)
+        self.assertTrue(authored['animation_fit_lifetime'])
+        self.assertFalse(renderer['animation_fit_lifetime'])
+        # At four FPS, .25 seconds selects frame two, regardless of lifetime.
+        for life in (0.,.1,10.):
+            self.assertEqual(coordinates(sheet,2,.25,life,renderer)[0],(.5,0))
+        self.assertTrue(renderer_parameters(authored)['animation_fit_lifetime'])
+
     def test_invalid_animation_rate_rejected(self):
         for rate in (-1,float('nan'),float('inf')):
             with self.assertRaises(ValueError):animation_rate({'animation rate':rate})

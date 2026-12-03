@@ -2,6 +2,49 @@ import unittest
 from particle_tint_provider import SceneTintProvider
 
 class ProviderTests(unittest.TestCase):
+    def test_collection_step_uses_source_buffers_without_scene_callback(self):
+        root={'instance_id':0,'parent_instance_id':None};queries=[]
+        def stale_scene(cp,time):raise AssertionError('Step tint must use solver CP buffers')
+        provider=SceneTintProvider([root],stale_scene,
+            lambda cp,p,t:(queries.append((cp,p,t)) or (64,128,192,0)),
+            scale=.0254,context_position=(0,0,0))
+        self.assertEqual(provider.at_collection_step(root,{'tint_perc':1,'tint control point':3},
+            10.5,.25,{0:(0,0,0),3:(100,200,300)}),(64,128,192,0))
+        self.assertEqual(queries,[(3,(100.,200.,300.),10.5)])
+        with self.assertRaisesRegex(ValueError,'control point unavailable'):
+            provider.at_collection_step(root,{'tint_perc':1,'tint control point':4},11.,.5,{0:(0,0,0)})
+
+    def test_collection_step_parent_cache_uses_host_time_for_delayed_child(self):
+        root={'instance_id':0,'parent_instance_id':None};child={'instance_id':1,'parent_instance_id':0}
+        queries=[]
+        provider=SceneTintProvider([root,child],lambda cp,t:(_ for _ in ()).throw(AssertionError()),
+            lambda cp,p,t:(queries.append(t) or (100+int(t),0,0,0)),
+            scale=1,context_position=(0,0,0))
+        parameters={'tint_perc':1,'tint update movement threshold':0}
+        provider.at_collection_step(root,parameters,10.,0.,{0:(0,0,0)})
+        provider.at_collection_step(root,parameters,11.,1.,{0:(100,0,0)})
+        # Local child time is behind its parent; it still reads the cache at
+        # the shared host endpoint, rather than rewinding to local time .1.
+        value=provider.at_collection_step(child,parameters,11.,.1,{0:(900,0,0)})
+        self.assertEqual(value,(111,0,0,0))
+        self.assertEqual(queries,[10.,11.])
+        self.assertEqual(provider.parent_reads,[{'instance':1,'parent':0,'time':11.}])
+
+    def test_per_particle_queries_use_world_birth_positions_and_bypass_parent_cache(self):
+        root={'instance_id':0,'parent_instance_id':None}
+        child={'instance_id':1,'parent_instance_id':0}
+        samples=[]
+        def query(cp,point,time):
+            samples.append((cp,point,time))
+            return (int(point[0]),32,64,0)
+        provider=SceneTintProvider([root,child],lambda cp,t:(0,0,0),query,scale=.5,context_position=(0,0,0))
+        provider(root,{'tint_perc':1},0,0)
+        self.assertEqual(provider.at_particle(child,(5.,0.,0.),0)[0],10)
+        self.assertEqual(provider.at_particle(child,(10.,0.,0.),0)[0],20)
+        self.assertEqual(samples[1:],[(None,(10.,0.,0.),0),(None,(20.,0.,0.),0)])
+        self.assertEqual(provider.particle_queries,{1:2})
+        self.assertEqual(provider.histories[1].times,[])
+        self.assertEqual(provider.parent_reads,[])
     def test_source_units_cache_clock_and_parent_history(self):
         root={'instance_id':0,'parent_instance_id':None}
         child={'instance_id':1,'parent_instance_id':0}

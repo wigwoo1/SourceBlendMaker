@@ -2,7 +2,7 @@
 
 Windows GUI for converting saved Source Filmmaker DMX sessions into Blender projects.
 
-Current verified Windows build: **0.28.57**. Download the Windows ZIP from [Releases](https://github.com/wigwoo1/SourceBlendMaker/releases/latest). Extract the entire folder and run `SourceBlendMaker.exe`.
+Current verified Windows build: **0.28.58**. Download the Windows ZIP from [Releases](https://github.com/wigwoo1/SourceBlendMaker/releases/latest). Extract the entire folder and run `SourceBlendMaker.exe`.
 
 ## Features
 
@@ -17,9 +17,11 @@ Current verified Windows build: **0.28.57**. Download the Windows ZIP from [Rele
 
 This is an actively developed converter. Source shaders, particles, timing, lighting and animation features do not all have exact Blender equivalents. Review conversion warnings and test representative renders.
 
-Recorded installed-particle output coverage is 36.17%, with 3,605 unresolved definition variants (3,077 built-in). This measures recorded output outcomes, not exact SFM visual matching or overall project completion.
+Recorded installed-particle output coverage is 40.95%, with 3,335 unresolved definition variants (2,876 built-in). This measures recorded output outcomes, not exact SFM visual matching or overall project completion. Historical receipts are not all current-build retests.
 
-Version 0.28.57 verification: 950 Python tests passed, 52 Blender-only tests skipped. Sphere direction bias and radial velocity now agree across regular, ordered and maintained particle paths; random-speed exponents are honored. Six focused Blender tests and maintained save/reopen checks passed. The packaged worker passed a 32-particle bake/save/reopen and visible Cycles render. GUI startup, ZIP integrity and 866 packaged source-file comparisons passed. Exact SFM visual parity remains unverified. See [sphere notes](source/PARTICLE_SPHERE.txt).
+Version 0.28.58 includes the tested ordered particle collection work, separate startup births, supported BSP tint sampling, SpriteCard age-based texture playback, attachment error handling and resolved-PCF packing after fallback lookup. Experimental combinations remain opt-in and may be rejected. See the [release notes](source/RELEASE_NOTES_0.28.58.txt).
+
+Validation: 1,056 Python tests passed and 66 were skipped outside Blender, both in the development source and extracted release. GUI startup, ZIP integrity and 877 packaged source-file comparisons passed. Two short DMX conversions using the extracted worker produced 27 and 23 particle frame meshes, reopened with packed textures and original PCF bytes, and rendered visibly. The capture utility and instructions are included; local diagnostic reports and user sessions are excluded. See [build validation](BUILD_VALIDATION.json). Exact SFM visual parity remains unverified.
 
 ## Assets and dependencies
 
@@ -29,7 +31,7 @@ The project uses a modified vendored copy of [SourceIO](https://github.com/REDxE
 
 ## Source and building
 
-The current application, tests, required data and vendored dependencies are in `source/`. The snapshot matches version 0.28.56. `SOURCE_MANIFEST.json` records each published source file's SHA-256.
+The current application, tests, required data and vendored dependencies are in `source/`. The snapshot matches version 0.28.58. `SOURCE_MANIFEST.json` records each published source file's SHA-256.
 
 To run from source on Windows, install Python 3.12 with Tcl/Tk and Blender 5.2, then run `python source/app.py`. Select your local Blender executable and SFM installation in the GUI.
 

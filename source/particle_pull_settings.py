@@ -5,7 +5,10 @@ Parsing settings does not establish Source force-equation equivalence.
 import math
 from particle_pull_integrator import vec
 
-def settings(parameters):
+_FADE_KEYS = ('operator start fadein', 'operator end fadein', 'operator start fadeout', 'operator end fadeout')
+
+
+def settings(parameters, *, allow_strength_fades=False):
     def number(key,default):
         value=float(parameters.get(key,default))
         if not math.isfinite(value):raise ValueError('Nonfinite pull '+key)
@@ -19,6 +22,7 @@ def settings(parameters):
     field=number('scale control point field',0)
     if field!=int(field) or not 0<=field<=2:raise ValueError('Invalid pull scaling field')
     unsupported=[]
+    fades = {}
     # These shared operator fields affect strength and collection time. Until
     # their evaluation is implemented, do not silently treat them as defaults.
     common_defaults = {
@@ -33,12 +37,18 @@ def settings(parameters):
         'operator strength scale control point': -1, 'operator end cap state': -1,
     }
     for key, default in common_defaults.items():
-        if number(key, default) != default:
+        value = number(key, default)
+        if value == default:
+            continue
+        if allow_strength_fades and key in _FADE_KEYS and value >= 0:
+            fades[key] = value
+        else:
             unsupported.append('Nondefault shared pull setting: '+key)
     if local:unsupported.append('Local-space component scaling')
     if scaling_cp>=0:unsupported.append('Force magnitude scaled by control point')
     return {'control_point':int(cp),'amount':number('amount of force',0),'power':number('falloff power',2),
             'component_scale':vec(parameters.get('component scale',(1,1,1))),
             'local_space':bool(local),'scale_control_point':int(scaling_cp),'scale_field':int(field),
+            **({'strength_fades': fades} if fades else {}),
             'prototype_unsupported_features':unsupported,
             'default_evidence':'Installed IFM/PET statically matched unpack tables; force equations unverified'}

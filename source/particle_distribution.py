@@ -26,10 +26,14 @@ def alpha_bounds(initializers, base_alpha):
     parameters=initializers['Alpha Random']
     return parameters.get('alpha_min',255),parameters.get('alpha_max',255)
 
-def rotation_angle(initializers,rng):
+def rotation_angle(initializers,rng,creation_time=None):
     """Installed Rotation Random defaults; converter RNG remains approximate."""
     if 'Rotation Random' not in initializers:return 0.
     parameters=initializers['Rotation Random']
+    if creation_time is not None:
+        from particle_chronological_emission import strength
+        if strength(parameters, creation_time) <= 0.:
+            return 0.
     angle=math.radians(float(parameters.get('rotation_initial',0))+
                        random_float_exp(rng,parameters.get('rotation_offset_min',0),
                                         parameters.get('rotation_offset_max',360),

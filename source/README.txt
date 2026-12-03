@@ -1,3 +1,25 @@
+0.28.58 resource fix: When a recorded particle-file reference is missing or
+outdated, a successful fallback lookup now also packs the actual resolved PCF.
+The original reference and its warning remain in the report. A short DMX test
+reopened with packed textures and the resolved PCF matching the installed bytes.
+See diagnostics/spritecard_pull_options_validation_20261202.json. This source
+change is included in version 0.28.58.
+
+Development build: Supported linked smoke and fire collections now share an
+ordered simulation during normal conversion. The importer keeps authored child
+delays, transfers live parent positions and velocity, and bakes the original
+animated sprite materials. This was tested on both TF versions of
+fireSmoke_collumnP and on Workshop effects with full translation locks on
+control point zero and ordered random alpha fades. The path runs on a 15 ms
+clock for continuously active systems at normal speed. Other combinations
+use existing conversion paths.
+For linked effects that use both pull and translation locks, enable Experimental
+particle pull forces and Experimental particle forces with translation locks.
+Supported pull targets can follow an imported control point or an authored local
+offset. Local-space force scaling and exact Source motion remain unverified.
+Added Blender particle physics uses its existing bake path. Source startup
+timing, random streams, and exact visual matching are still unverified.
+
 0.28.57: Correct sphere directional bias and radial velocity alignment across
 regular, ordered, and maintained particle sampling. Honor random-speed exponents.
 Source RNG and full visual parity remain approximate. See PARTICLE_SPHERE.txt.

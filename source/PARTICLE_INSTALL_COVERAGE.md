@@ -1,3 +1,16 @@
+Current development evidence (2026-12-02): 2,310 visible plus three expected-empty
+outcomes across 5,648 installed definition variants (40.95%). There are 3,335
+variants without an output outcome, including 2,876 built-in variants. These
+records include historical builds; they are not all current-build retests or
+proof of SFM visual parity. Overall goal completion remains unmeasured.
+Latest receipts: diagnostics/spritecard_fit_remaining_validation_20261202.json
+(51 exact graphs) and diagnostics/spritecard_pull_options_validation_20261202.json
+(nine more exact graphs, ten preserved rejections and a normal DMX resource test).
+The authoritative current totals are in
+diagnostics/current_F_particle_full_scope_summary_20261014.json.
+
+Historical milestones follow; their older counts are retained as history.
+
 0.28.43: nine new exact installed particle variants rendered from the extracted package, saved/reopened and inspected. Recorded output coverage: 35.7%; 3631 installed / 3103 built-in variants lack outcomes. Sparse/faint output is credited as presence evidence only; SFM visual parity and overall goal completion are not established.
 
 Current 0.28.42 recorded output coverage: 35.6%; 3640 installed / 3112 built-in variants lack outcomes. The HL2/Portal 2 droplet copies add 1 exact variant, counted once. Combined scalar/velocity-noise birth handling remains incomplete. This is output evidence, not SFM visual parity or overall goal completion.

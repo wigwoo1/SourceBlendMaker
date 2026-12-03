@@ -35,14 +35,14 @@ class VelocityNoiseBakeTests(unittest.TestCase):
         cp.rotation_euler=(0,0,math.pi/2)
         self.scene.view_layers[0].update()
 
-    def bake(self,d):
+    def bake(self,d,order=None):
         from particle_bake import bake
         records=bake(fixture.System(),{'definitions':[d],'control_points':[{'id':'cp0'},{'id':'cp1'}],'random_seed':1},
             fixture.Shot(),self.scene,[1,6],[0.,.5],10.,{'fixture.vmt':self.base.material},fixture.Curves,
             scale=1.,development_noise=True)
         self.assertFalse(records[0].get('reason'),records)
         self.assertIn('two-pass',records[0]['velocity_noise_initialization'])
-        self.assertEqual(records[0]['initializer_execution_indices'],[2,3,4,0,1])
+        self.assertEqual(records[0]['initializer_execution_indices'], [2,3,4,0,1] if order is None else order)
         return records
 
     def centers(self):
@@ -83,6 +83,83 @@ class VelocityNoiseBakeTests(unittest.TestCase):
         expected=noise(d['modules']['initializers'][0]['parameters'],(11,22,33),0)
         for actual,a,b in zip(state['velocity'],expected,(1,2,3)):self.assertAlmostEqual(actual,a+b,places=5)
         self.assertEqual([s['index'] for s in history],[2,3,4,0,1,5])
+
+    def test_two_noise_writers_use_their_own_rotation_and_keep_both_color_fields(self):
+        d = definition(scalar=False)
+        red, green = [255, 0, 0, 255], [0, 255, 0, 255]
+        d['modules']['initializers'] += [
+            module('Color Random', color1=red, color2=red),
+            module('Color Random', color1=green, color2=green, **{'output field': 22}),
+            module('Velocity Noise', **{
+                'output minimum': [4, 0, 0], 'output maximum': [4, 0, 0],
+                'Apply Velocity in Local Space (0/1)': True, 'Control Point Number': 1,
+            }),
+        ]
+        records = self.bake(d, [2, 3, 4, 5, 6, 0, 1, 7])
+        self.assertEqual(records[0]['ordered_repeated_initializers'], {'Color Random': 2, 'Velocity Noise': 2})
+        from particle_velocity_noise import sample
+        first = sample(d['modules']['initializers'][0]['parameters'], (11, 22, 33), 0)
+        expected = (16 + first[0] * .5, 22 + (first[1] + 4) * .5, 33 + first[2] * .5)
+        for actual, component in zip(self.centers()[6], expected):
+            self.assertAlmostEqual(actual, component, places=4)
+        from mathutils import Quaternion
+        from particle_ordered_birth import sample as sample_birth
+        def control(index):
+            return (10, 20, 30), Quaternion((0, 0, 1), math.pi / 2 if index else 0.)
+        state, _ = sample_birth(d, random.Random(1), 1., 0., 0, control, (0, 0, 0))
+        self.assertEqual(state['rgb'], [1., 0., 0.])
+        self.assertEqual(state['outline_rgb'], (0., 1., 0.))
+
+    def test_ordinary_repeated_color_and_velocity_preserve_both_contributions(self):
+        from mathutils import Quaternion
+        from particle_sprite_state import sample
+        d = definition(scalar=False)
+        red, green, blue = [255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255]
+        d['modules']['initializers'] = [
+            module('Color Random', color1=red, color2=red),
+            module('Color Random', color1=green, color2=green, **{'output field': 22}),
+            module('Color Random', color1=blue, color2=blue),
+            module('Velocity Random', speed_in_local_coordinate_system_min=[2, 0, 0],
+                   speed_in_local_coordinate_system_max=[2, 0, 0]),
+            module('Velocity Random', speed_in_local_coordinate_system_min=[4, 0, 0],
+                   speed_in_local_coordinate_system_max=[4, 0, 0], control_point_number=1),
+        ]
+        state = sample(d, random.Random(1), 1., Quaternion(),
+                       velocity_rotation={4: Quaternion((0, 0, 1), math.pi / 2)})
+        self.assertEqual(state['rgb'], [1., 0., 0.])
+        self.assertEqual(state['outline_rgb'], (0., 1., 0.))
+        for actual, expected in zip(state['velocity'], (2., 4., 0.)):
+            self.assertAlmostEqual(actual, expected, places=5)
+
+    def test_two_roll_operators_contribute_to_the_same_sprite_angle(self):
+        from mathutils import Quaternion
+        from particle_bake import plan
+        from particle_spin import angle
+        from particle_sprite_state import evaluate, sample
+        d = definition(scalar=False)
+        first, second = {'spin_rate_degrees': 4, 'spin_stop_time': 1.}, {'spin_rate_degrees': 50}
+        d['modules']['operators'] += [module('Rotation Spin Roll', **first), module('Rotation Spin Roll', **second)]
+        plan(d)
+        state = sample(d, random.Random(1), 1., Quaternion())
+        _, _, _, roll = evaluate(d, state, .5, 2., 1.)
+        self.assertAlmostEqual(roll, state['angle'] + angle(first, .5) + angle(second, .5))
+
+    def test_rotation_basic_fade_scales_nonzero_roll_and_holds_completed_angle(self):
+        from mathutils import Quaternion
+        from particle_bake import plan
+        from particle_sprite_state import evaluate, sample
+
+        d = definition(scalar=False)
+        d['parameters']['rotation_speed'] = 90.
+        d['modules']['operators'] += [module('Rotation Basic', **{'operator end fadeout': 3.})]
+        plan(d)
+        state = sample(d, random.Random(1), 1., Quaternion())
+        state['creation_simulation_time'] = 1.
+        rolls = [evaluate(d, state, age, 6., 1.)[3] for age in (0., 1., 2., 3., 4.)]
+        self.assertAlmostEqual(rolls[1] - rolls[0], math.pi / 4)
+        self.assertAlmostEqual(rolls[2] - rolls[0], math.pi / 3)
+        self.assertEqual(rolls[2], rolls[3])
+        self.assertEqual(rolls[3], rolls[4])
 
     def test_baked_noise_motion_survives_save_and_reopen(self):
         d=definition(local=True);self.bake(d);expected=self.check_motion(d);name=self.scene.name

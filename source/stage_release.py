@@ -16,6 +16,12 @@ def stage(source, destination):
     # must therefore be beside the staged scripts, not only in a source tree.
     for name in ('particle_noise_tables.json',):
         shutil.copy2(source/name,destination/name)
+    # Ship the manually runnable capture utility, not local session reports.
+    for name in ('sourceblendmaker_capture.py','README.txt'):
+        path=source/'diagnostics'/name
+        if path.is_file():
+            target=destination/'diagnostics'/name;target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(path,target)
     packages=[p for p in source.iterdir() if p.is_dir() and (p/'__init__.py').is_file()]
     vendor=source/'vendor'
     if vendor.is_dir():packages.append(vendor)

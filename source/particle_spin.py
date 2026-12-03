@@ -1,9 +1,12 @@
-"""Analytic roll spin; linear slowdown is approximate, not Source tick parity.
+"""Installed roll spin step for linked particles and an analytic fallback.
 
-Parameter meanings: official Dota particle operator documentation, Rotation
-Spin Roll. It specifies the endpoint but not the interpolation curve.
+The linked step follows the inspected Source 1 setup and operator arithmetic
+on the converter's fixed clock. The analytic path preserves legacy behavior.
 """
 import math
+from particle_scalar_oscillation import f32
+
+_TAU32 = f32(math.tau)
 
 def settings(parameters):
     values=tuple(float(parameters.get(key,0)) for key in
@@ -11,6 +14,35 @@ def settings(parameters):
     if not all(math.isfinite(v) for v in values) or values[1]<0:
         raise ValueError('Invalid particle spin parameters')
     return values
+
+
+def tick(config, angle, age, lifetime, interval, strength):
+    """Apply the installed Spin Roll step for an ordinary active collection."""
+    rate, stop, minimum = config
+    # PET converts the authored degrees in setup, then multiplies by 2*pi
+    # while converting the rate to a per-step delta in Operate.
+    rate = f32(f32(math.radians(rate)) * strength)
+    if not rate:
+        return angle
+    delta = f32(f32(2. * abs(rate)) * math.pi * interval)
+    if stop:
+        if lifetime == 0:
+            if age == 0:
+                raise ValueError('Zero-lifetime stop-time spin at zero age produces an unverified native NaN angle')
+            remaining = 0.  # max(0, 1 - positive_age / zero) in the native SIMD path.
+        else:
+            remaining = f32(1. - f32(f32(age) / f32(lifetime * stop)))
+        delta = f32(delta * max(0., remaining))
+    else:
+        delta = f32(math.fmod(delta, _TAU32))
+    limit = f32(f32(2. * f32(math.radians(minimum))) * math.pi * interval)
+    delta = min(-delta, limit) if rate < 0. else max(delta, limit)
+    angle = f32(angle + delta)
+    if angle >= _TAU32:
+        return f32(angle - _TAU32)
+    if angle <= -_TAU32:
+        return f32(angle + _TAU32)
+    return angle
 
 def angle(parameters,age,creation_time=0.):
     rate,stop,minimum=settings(parameters)

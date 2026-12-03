@@ -25,7 +25,7 @@ def prepare(definition, planner, **options):
                 settings(module['parameters'])
     cleaned = {**definition, 'modules': {**definition['modules'], 'initializers':
                [m for m in active_modules if m['function'] != 'Remap Noise to Scalar']}}
-    config = planner(cleaned, **options)
+    config = planner(cleaned, ordered_velocity_noise=velocity_noise, **options)
     for module in active_modules:
         if module['function'] != 'Remap Noise to Scalar' or not module['parameters'].get('operator enabled', True):
             continue

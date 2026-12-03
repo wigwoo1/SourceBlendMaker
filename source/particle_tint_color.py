@@ -6,6 +6,21 @@ Source random streams and exact float32 rounding are not reproduced here.
 """
 import math
 
+def uses_map_light(module):
+    parameters=module.get('parameters',{})
+    name=module.get('function','').casefold()
+    return parameters.get('operator enabled',True) and (
+        (name=='color random' and float(parameters.get('tint_perc',0))!=0) or
+        (name=='color lit per particle' and float(parameters.get('light bias',0))!=0))
+
+def lit_parameters(parameters):
+    """Map Color Lit Per Particle's separate unpack fields to the shared blend."""
+    result={**parameters,'tint_perc':float(parameters.get('light bias',0.)),
+            'color1':parameters.get('color1',(255,255,255,255)),
+            'color2':parameters.get('color2',(255,255,255,255))}
+    validate(result)
+    return result
+
 def validate(parameters):
     settings(parameters)
     fraction=float(parameters.get('tint_perc',0))

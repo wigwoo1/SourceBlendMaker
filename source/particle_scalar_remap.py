@@ -53,7 +53,11 @@ def ordered_alpha(definition,state,age,lifetime,fade_durations=None):
         elif name in ('Alpha Fade In Simple','Alpha Fade Out Simple'):
             from particle_bake import simple_fade_value
             alpha=simple_fade_value(name,p,age/lifetime,alpha,float(state['alpha']))
-        elif name in ('Alpha Fade In Random','Alpha Fade Out Random'):
+        elif name=='Alpha Fade Out Random':
+            from particle_random_fade import RandomFade,duration_for_birth
+            fade=RandomFade(name,p)
+            alpha=fade.opacity(duration_for_birth(fade,fade_durations,index),age,lifetime,alpha,float(state['alpha']))
+        elif name=='Alpha Fade In Random':
             single={**definition,'modules':{**definition['modules'],'operators':[module]}}
             durations={0:fade_durations[index]} if fade_durations is not None and index in fade_durations else None
             alpha*=appearance(single,age,lifetime,1.,durations)[1]

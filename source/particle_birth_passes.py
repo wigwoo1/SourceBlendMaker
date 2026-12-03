@@ -8,7 +8,7 @@ Incomplete multi-attribute callbacks are rejected before any birth is sampled.
 
 PRIMARY = {'Lifetime Random': 1 << 1, 'Radius Random': 1 << 3,
            'Rotation Random': 1 << 4, 'Rotation Speed Random': 1 << 5,
-           'Color Random': 1 << 6, 'Alpha Random': 1 << 7,
+           'Alpha Random': 1 << 7,
            'Sequence Random': 1 << 9, 'Trail Length Random': 1 << 10,
            'Rotation Yaw Random': 1 << 12, 'Sequence Two Random': 1 << 13,
            'Position Within Box Random': 5, 'Position Within Sphere Random': 5}
@@ -34,14 +34,17 @@ def execution_order(modules):
             raise ValueError('Velocity Noise birth initializer shared timing/strength is unverified: ' + name)
         if name in ('Position From Control Points', 'Position Along Path Sequential'):
             raise ValueError('Velocity Noise birth needs complete multi-attribute initialization: ' + name)
-        if name in ('Color Random', 'Alpha Random'):
-            expected = 6 if name == 'Color Random' else 7
-            if float(p.get('output field', expected)) != expected:
-                raise ValueError('Velocity Noise birth requires the represented color/alpha field')
+        if name == 'Alpha Random' and float(p.get('output field', 7)) != 7:
+            raise ValueError('Velocity Noise birth requires the represented alpha field')
         if name in OVERRIDE:
             second.append(index)
             continue
-        if name == 'Remap Noise to Scalar':
+        if name == 'Color Random':
+            field = float(p.get('output field', 6))
+            if field not in (6, 22):
+                raise ValueError('Velocity Noise birth requires the represented color fields')
+            mask = 1 << int(field)
+        elif name == 'Remap Noise to Scalar':
             field = float(p.get('output field', 3))
             if field not in (1, 3, 4, 5, 7, 16):
                 raise ValueError('Velocity Noise birth scalar field is not represented')

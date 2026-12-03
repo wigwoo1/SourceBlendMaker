@@ -1,6 +1,6 @@
 """One combined fade/decay update from installed PET operator 0x10270870.
 
-Finite positive lifetimes only. The caller owns tick scheduling and removal.
+Finite nonnegative lifetimes. The caller owns tick scheduling and removal.
 Division approximates SSE reciprocal instructions; bitwise parity is not claimed.
 """
 import math
@@ -13,8 +13,8 @@ def update(parameters, age, lifetime, current, initial):
               'start_alpha':1.,'end_alpha':0.}
     p={key:float(parameters.get(key,value)) for key,value in defaults.items()}
     age,lifetime,current,initial=map(float,(age,lifetime,current,initial))
-    if not all(math.isfinite(v) for v in (*p.values(),age,lifetime,current,initial)) or lifetime<=0:
-        raise ValueError('Combined particle fade requires finite values and a positive lifetime')
+    if not all(math.isfinite(v) for v in (*p.values(),age,lifetime,current,initial)) or lifetime<0:
+        raise ValueError('Combined particle fade requires finite values and a nonnegative lifetime')
     if age>=lifetime:return current,True
     fraction=age/lifetime
     for start,end,low,high in (

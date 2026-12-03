@@ -8,3 +8,16 @@ The scanner runs in a separate background Blender process and uses the conversio
 The report identifies known authored features, current checkbox state, and missing definitions/materials. Enable detected options turns on the reported options without turning off other choices. Settings are saved normally when starting conversion. Save report exports a text report.
 
 Detection is not proof of conversion support or visual accuracy. Unsupported feature combinations may still be rejected during conversion. Disabled particle modules are ignored. The scan includes particle systems saved in the session, including hidden or unused systems. A missing asset makes the result incomplete: do not interpret Not detected as proof that the feature is absent.
+
+2026-12-02 development checks: 19 original installed effects previously rejected
+by a basic planner were tested with their detected pull/noise/lock options and
+required controls. Nine passed full graph bake, packed-texture save/reopen and
+visible full/root renders. The other ten still require unsupported reversed
+ranges, timed pull strength or contextual noise initialization. Enable detected
+options is useful, but cannot make every combination supported. No option is
+enabled globally by these tests.
+
+A separate short DMX conversion verified the CP1 pull target and packed the
+actual resolved PCF after fallback from an outdated session reference. Missing
+recorded references still appear as warnings. See
+diagnostics/spritecard_pull_options_validation_20261202.json.

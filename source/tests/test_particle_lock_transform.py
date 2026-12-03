@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 from types import SimpleNamespace
-from particle_lock_transform import center,bind_sampler,bind_matrix_query,bind_partial_sampler
+from particle_lock_transform import TranslationStep,center,bind_sampler,bind_matrix_query,bind_partial_sampler
 
 
 class Rotation:
@@ -12,6 +12,36 @@ class Rotation:
 
 
 class LockTransformTests(unittest.TestCase):
+    def test_chronological_lock_shifts_both_buffers_for_time_since_birth(self):
+        lock = TranslationStep({})
+        mature = {'creation': 0., 'current': (7., 1., 0.), 'previous': (5., 2., 0.)}
+        lock.apply([mature], (4., 0., 0.), .125, .125)
+        self.assertEqual(mature['current'], (7., 1., 0.))
+        young = {'creation': .1875, 'current': (10., 5., 0.), 'previous': (10., 4., 0.)}
+        lock.apply([mature, young], (10., -2., 1.), .25, .125)
+        self.assertEqual(mature['current'], (13., -1., 1.))
+        self.assertEqual(mature['previous'], (11., 0., 1.))
+        self.assertEqual(young['current'], (13., 4., .5))
+        self.assertEqual(young['previous'], (13., 3., .5))
+
+    def test_chronological_lock_uses_zero_control_as_unset(self):
+        lock = TranslationStep({})
+        particle = {'creation': 0., 'current': (1., 0., 0.), 'previous': (1., 0., 0.)}
+        lock.apply([particle], (4., 0., 0.), .125, .125)
+        lock.apply([particle], (0., 0., 0.), .25, .125)
+        self.assertEqual(particle['current'], (-3., 0., 0.))
+        lock.apply([particle], (2., 0., 0.), .375, .125)
+        self.assertEqual(particle['current'], (-3., 0., 0.))
+
+    def test_chronological_translation_retains_authored_control_point(self):
+        self.assertEqual(TranslationStep({'control_point_number': 4}).control_point, 4)
+
+    def test_chronological_translation_rejects_rotation_and_fades(self):
+        for parameters in ({'lock rotation': True}, {'start_fadeout_min': .5},
+                           {'distance fade range': 20}):
+            with self.subTest(parameters=parameters), self.assertRaises(ValueError):
+                TranslationStep(parameters)
+
     def test_partial_parent_history_keeps_received_motion_after_detachment(self):
         from particle_sim import Segment,Birth
         from particle_clock_prepared import PreparedInverse

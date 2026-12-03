@@ -6,6 +6,8 @@ approximate: Source random streams, engine ticks and renderer fades differ.
 import math,random,json
 import time as wall_clock
 from particle_random import seed as particle_seed
+from particle_scalar_ramp import OPERATORS as RAMP_OPERATORS
+from particle_speed_limit import OPERATOR as SPEED_LIMIT
 from particle_sim import shot_segments,continuous_births,living,emission_window,delayed_segments
 
 def enabled(definition,group):
@@ -17,18 +19,18 @@ def parameters(definition,group,function):
     if len(items)>1:raise ValueError(f'Repeated {function} initializer/operator ({len(items)} instances): ordered writes and random sampling are unsupported')
     return items[0]
 
-def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,experimental_partial_lock=False,allow_tint=False,allow_burst_scaling=False,material=None):
+def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,experimental_partial_lock=False,allow_tint=False,allow_burst_scaling=False,material=None,ordered_velocity_noise=False):
     from particle_names import normalize
     definition=normalize(definition)
     from particle_renderers import passes
     render_passes=passes(definition)
     if len(render_passes)>1:
-        plans=[plan(d,sheet,experimental_decay=experimental_decay,experimental_ring=experimental_ring,experimental_partial_lock=experimental_partial_lock,allow_tint=allow_tint,allow_burst_scaling=allow_burst_scaling,material=material) for d in render_passes]
+        plans=[plan(d,sheet,experimental_decay=experimental_decay,experimental_ring=experimental_ring,experimental_partial_lock=experimental_partial_lock,allow_tint=allow_tint,allow_burst_scaling=allow_burst_scaling,material=material,ordered_velocity_noise=ordered_velocity_noise) for d in render_passes]
         return {**plans[0],'renderer':'multiple','renderer_plans':plans}
     allowed={'renderers':{'render_animated_sprites','render_sprite_trail','render_rope'},'emitters':{'emit_continuously','emit_instantaneously','emit to maintain count','emit noise'},
              'initializers':{'Radius Random','Lifetime Random','lifetime from sequence','Position From Control Points','Position Along Path Sequential','Rotation Random','Rotation Yaw Random','Rotation Speed Random','Rotation Yaw Flip Random','Position Within Sphere Random','Position Within Box Random','Position Modify Offset Random','Position Modify Warp Random','Color Random','Alpha Random','Sequence Random','Trail Length Random','Velocity Noise','Velocity Random','Remap Initial Scalar'},
              'operators':{'Remap Scalar','Radius Scale','Alpha Fade In Random','Alpha Fade Out Random','Alpha Fade In Simple','Alpha Fade Out Simple','Alpha Fade and Decay','Movement Basic','Movement Lock to Control Point','Lifespan Decay','Color Fade','Rotation Basic','Rotation Spin Roll','Oscillate Scalar Simple'},'forces':{'random force'},'constraints':{'Prevent passing through a plane'}}
-    allowed['operators'].update(('Oscillate Scalar','Ramp Scalar Linear Random'))
+    allowed['operators'].update(('Oscillate Scalar',*RAMP_OPERATORS))
     allowed['operators'].add('Oscillate Vector')
     if experimental_ring:
         if any(m['function']!='render_rope' for m in enabled(definition,'renderers')):
@@ -50,8 +52,11 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
     allowed['operators'].add('Color Light from Control Point')
     allowed['operators'].add('Set Control Point Positions')
     allowed['operators'].add('Cull when crossing plane')
+    allowed['operators'].add('Movement Lock to Saved Position Along Path')
+    allowed['operators'].add(SPEED_LIMIT)
     allowed['initializers'].add('Remap Control Point to Vector')
     allowed['initializers'].add('Sequence Two Random')
+    allowed['initializers'].add('Color Lit Per Particle')
     for cull_module in enabled(definition,'operators'):
         if cull_module['function']=='Cull when crossing plane':
             from particle_cull_plane import settings as cull_settings
@@ -105,6 +110,23 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
     positions=[m for m in enabled(definition,'initializers') if m['function'] in ('Position From Control Points','Position Along Path Sequential','Position Within Sphere Random','Position Within Box Random','Position Along Ring','Position Along Epitrochoid','Position On Spiral Sphere','Position From Chaotic Attractor')]
     if len(positions)!=1:raise ValueError('Requires exactly one supported position initializer')
     initializers=enabled(definition,'initializers')
+    lit=[(i,m['parameters']) for i,m in enumerate(initializers) if m['function']=='Color Lit Per Particle']
+    lit_color=None
+    if lit:
+        from particle_tint_color import lit_parameters
+        from particle_birth_passes import SHARED
+        if len(lit)!=1 or any(m['function']=='Remap Control Point to Vector' or
+                             (m['function']=='Color Random' and m['parameters'].get('output field',6)==6)
+                             for m in initializers):
+            raise ValueError('Per-particle map lighting with other birth RGB writers requires ordered color initialization')
+        index,parameters_lit=lit[0]
+        if ordered_velocity_noise or any(m['function'].startswith('Position ') for m in initializers[index+1:]):
+            raise ValueError('Per-particle map lighting requires a resolved position before the lighting query')
+        if any(parameters_lit.get(key,default)!=default for key,default in SHARED.items()):
+            raise ValueError('Per-particle map light initialization has unsupported shared timing')
+        lit_color=lit_parameters(parameters_lit)
+        if lit_color['tint_perc'] and not allow_tint:
+            raise ValueError('Color Lit Per Particle requires Experimental particle map-light tint and a readable map')
     warps=[i for i,m in enumerate(initializers) if m['function']=='Position Modify Warp Random']
     if warps:
         spatial_names={'Position From Control Points','Position Along Path Sequential','Position Within Sphere Random','Position Within Box Random','Position Along Ring','Position Along Epitrochoid','Position On Spiral Sphere','Position From Chaotic Attractor','Position Modify Offset Random','Velocity Random','Velocity Noise'}
@@ -141,14 +163,42 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
         if any(m['function']=='Oscillate Scalar Simple' and int(m['parameters'].get('oscillation field',7))==3 for m in enabled(definition,'operators')):
             raise ValueError('Signed ring radius oscillation is unverified')
     path_control=None
+    saved_path_lock=next((module['parameters'] for module in enabled(definition,'operators')
+                         if module['function']=='Movement Lock to Saved Position Along Path'),None)
     if positions[0]['function']=='Position Along Path Sequential':
-        from particle_path import validate
-        _,path_start,path_end=validate(position);path_control={'parameters':position,'start':path_start,'end':path_end}
+        if saved_path_lock is not None:
+            from particle_path import saved_path
+            birth_shape,lock_shape,count,loop=saved_path(position,saved_path_lock)
+            path_control={'start':birth_shape.start,'end':birth_shape.end,
+                          'saved':(birth_shape,lock_shape,count,loop)}
+        else:
+            from particle_path import validate
+            _,path_start,path_end=validate(position);path_control={'parameters':position,'start':path_start,'end':path_end}
+    elif saved_path_lock is not None:
+        raise ValueError('Path lock requires a sequential saved-path initializer')
+    if saved_path_lock is not None:
+        if (renderers[0]['function']=='render_sprite_trail'
+                or enabled(definition,'forces') or enabled(definition,'constraints')
+                or any(m['function'] in ('Movement Lock to Control Point','Oscillate Vector',
+                                        'Set Control Point Positions','Cull when crossing plane')
+                       for m in enabled(definition,'operators'))):
+            raise ValueError('Saved path locks with trails or additional position-dependent movement require ordered motion history')
+        from particle_birth_passes import SHARED
+        if any(float(saved_path_lock.get(key,default))!=default for key,default in SHARED.items()):
+            raise ValueError('Saved path locks with an animated strength require ordered motion history')
     for group in ('initializers','operators'):
         names=[m['function'] for m in enabled(definition,group)]
-        repeatable=('Remap Initial Scalar','Oscillate Scalar Simple','Lifetime Random','Remap Control Point to Vector','Position Modify Warp Random','Position Modify Offset Random','Sequence Random','Sequence Two Random') if group=='initializers' else ('Ramp Scalar Linear Random','Remap Scalar','Oscillate Scalar Simple','Oscillate Scalar','Oscillate Vector','Radius Scale','Rotation Basic')
+        repeatable=('Remap Initial Scalar','Oscillate Scalar Simple','Lifetime Random','Remap Control Point to Vector','Position Modify Warp Random','Position Modify Offset Random','Sequence Random','Sequence Two Random','Color Random','Velocity Random') if group=='initializers' else (*RAMP_OPERATORS,SPEED_LIMIT,'Remap Scalar','Oscillate Scalar Simple','Oscillate Scalar','Oscillate Vector','Radius Scale','Rotation Basic','Rotation Spin Roll')
+        if group=='initializers' and ordered_velocity_noise:
+            repeatable+=('Velocity Noise',)
         unique=[name for name in names if name not in repeatable]
         if len(unique)!=len(set(unique)):raise ValueError('Repeated '+group+' are unsupported')
+    for name in ('Color Random', 'Velocity Random'):
+        repeated = [m['parameters'] for m in initializers if m['function'] == name]
+        if len(repeated) > 1:
+            from particle_birth_passes import SHARED
+            if any(float(p.get(key, default)) != default for p in repeated for key, default in SHARED.items()):
+                raise ValueError(f'Repeated {name} with shared timing or strength is unsupported')
     for module in enabled(definition,'initializers'):
         p=module['parameters']
         if module['function']=='Sequence Two Random':
@@ -162,9 +212,24 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
         if module['function']=='Velocity Random':
             from particle_velocity import validate as validate_velocity
             validate_velocity(p)
+        if module['function'] == 'Rotation Random':
+            from particle_chronological_emission import strength
+            strength(p, 0.)
         if module['function']=='Position Within Box Random':
             if any(len(p.get(key,[0,0,0]))!=3 or not all(math.isfinite(float(c)) for c in p.get(key,[0,0,0])) for key in ('min','max')):raise ValueError('Invalid particle box bounds')
-        if module['function']=='Remap Initial Scalar' and (int(p.get('input field',8)) not in (1,3,4,7,8,9,10,11) or int(p.get('output field',3)) not in (3,4,7,10)):raise ValueError('Unsupported scalar remap field')
+        if module['function']=='Remap Initial Scalar':
+            output_field=int(p.get('output field',3))
+            if int(p.get('input field',8)) not in (1,3,4,7,8,9,10,11) or output_field not in (3,4,5,7,10):
+                raise ValueError('Unsupported scalar remap field')
+            if output_field==5:
+                speed_input = int(p.get('input field',8))
+                if speed_input not in (3, 8):
+                    raise ValueError('Initial rotation-speed remap requires radius or creation time')
+                index=initializers.index(module)
+                later=initializers[index+1:]
+                if any(m['function'] == 'Rotation Speed Random' or
+                       (speed_input == 3 and m['function'] == 'Radius Random') for m in later):
+                    raise ValueError('Initial rotation-speed remap precedes a random radius/speed writer requiring ordered birth sampling')
         if module['function']=='Color Random':
             if p.get('output field',6) not in (6,22):raise ValueError('Color Random supports RGB and glow RGB fields 6/22')
             if p.get('output field',6)==22 and float(p.get('tint_perc',0))!=0:raise ValueError('Tinted glow RGB requires separate lighting integration')
@@ -194,6 +259,18 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
             from particle_color_timing import settings as color_timing_settings
             color_timing_settings(module['parameters'])
         p=module['parameters']
+        if module['function']==SPEED_LIMIT:
+            from particle_speed_limit import settings as speed_settings
+            speed_settings(p)
+            if (enabled(definition,'constraints')
+                    or any(m['function']!='random force' for m in enabled(definition,'forces'))
+                    or any(m['function'] in ('Movement Lock to Control Point',
+                                            'Movement Lock to Saved Position Along Path',
+                                            'Cull when crossing plane') for m in enabled(definition,'operators'))):
+                raise ValueError('Combined speed limits and position-dependent forces, locks or collision require ordered integration')
+            # The speed callback ignores the strength magnitude. The shared
+            # dispatch gate is evaluated in the same history as movement.
+            continue
         if module['function']=='Oscillate Vector':
             from particle_vector_history import settings as vector_settings
             vector=vector_settings(p)
@@ -221,11 +298,14 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
             if not math.isfinite(bias) or not 0<=bias<=1:raise ValueError('Invalid particle radius bias')
         if module['function'] in ('Alpha Fade In Simple','Alpha Fade Out Simple'):
             simple_fade(module['function'],p,0.)
-        if module['function']=='Alpha Fade Out Random' and (float(p.get('fade out time exponent',1))!=1 or float(p.get('fade bias',.5))!=.5):raise ValueError('Biased random alpha fade-out is unsupported')
-        if module['function']=='Ramp Scalar Linear Random':
+        if module['function']=='Alpha Fade Out Random':
+            from particle_random_fade import RandomFade
+            RandomFade(module['function'],p)
+        if module['function'] in RAMP_OPERATORS:
             from particle_scalar_ramp import validate_supported
-            config_ramp=validate_supported(p)
+            config_ramp=validate_supported(p,simple=module['function']=='Ramp Scalar Linear Simple')
             if config_ramp['field']==4 and renderers[0]['function']!='render_animated_sprites':raise ValueError('Roll ramps require sprite geometry')
+            if config_ramp['field']==10 and renderers[0]['function']!='render_sprite_trail':raise ValueError('Trail duration ramps require sprite trail geometry')
         if module['function']=='Oscillate Scalar':
             from particle_scalar_oscillation import settings as full_oscillation_settings
             oscillator=full_oscillation_settings(p,allow_random=True)
@@ -249,11 +329,15 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
                 from particle_color_timing import settings as color_timing_settings
                 color_timing_settings(p)
                 continue
-            if module['function']!='Rotation Spin Roll':
+            if module['function'] == 'Rotation Basic':
+                from particle_rotation_remap import basic_rotation_fades
+                basic_rotation_fades(p)
+            elif module['function']=='Rotation Spin Roll':
+                from particle_emitter_fade import settings as fade_settings
+                fade_settings(p)
+            else:
                 authored={key:p[key] for key in ('operator start fadein','operator end fadein','operator start fadeout','operator end fadeout','operator fade oscillate') if float(p.get(key,0))!=0}
                 raise ValueError(f"Operator strength timing is unsupported for {module['function']}: {authored}")
-            from particle_emitter_fade import settings as fade_settings
-            fade_settings(p)
         if module['function']=='Movement Lock to Control Point':
             from particle_control import lock_settings
             try:lock_settings(p)
@@ -261,7 +345,8 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
                 if not experimental_partial_lock:raise
                 from particle_partial_lock import validate
                 validate(p)
-                if renderers[0]['function']!='render_animated_sprites':raise ValueError('Experimental fade lock currently requires sprite geometry')
+                if renderers[0]['function'] not in ('render_animated_sprites','render_sprite_trail'):
+                    raise ValueError('Experimental fade lock requires sprites or sprite trails')
         if module['function']=='Rotation Spin Roll':
             from particle_spin import settings as spin_settings
             spin_settings(p)
@@ -281,11 +366,14 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
                 raise ValueError('Plane-distance force shared timing/strength is unverified')
         p=module['parameters'];bounds=[p.get('min force',[0,0,0]),p.get('max force',[0,0,0])]
         if any(len(v)!=3 or not all(math.isfinite(float(c)) for c in v) for v in bounds):raise ValueError('Invalid random force vector')
-        if any(float(p.get(key,0))!=0 for key in ('operator start fadein','operator end fadein','operator start fadeout','operator end fadeout','operator fade oscillate')):raise ValueError('Random force strength timing is unsupported')
+        if module['function'] == 'random force':
+            from particle_random_force_history import timed_strength
+            timed_strength(p)
     omitted=[label+'.'+key for label,p,keys in (('Lifetime Random',life,('lifetime_min','lifetime_max')),('Radius Random',radius,('radius_min','radius_max'))) for key in keys if key not in p]
     if omitted:raise ValueError('Unverified Source default for omitted particle parameter: '+', '.join(omitted))
     life_range=sorted(float(life.get(key,0)) for key in ('lifetime_min','lifetime_max'))
     sequence_life=next((m['parameters'] for m in enabled(definition,'initializers') if m['function']=='lifetime from sequence'),None)
+    sequence_lifetimes=None
     sequence_modules=[m for m in enabled(definition,'initializers') if m['function']=='Sequence Random']
     if len(sequence_modules)>1 and (sequence_life is not None or any(
             m['function']=='Remap Initial Scalar' and int(m['parameters'].get('input field',8))==9
@@ -301,8 +389,8 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
             low=min(int(sequence.get('sequence_min',0)) for sequence in sequences)
             high=max(int(sequence.get('sequence_max',0)) for sequence in sequences)
         if not 0<=low<=high<64:raise ValueError('Invalid sequence lifetime range')
-        lifetimes=[sequence_lifetime(sheet or {},i,sequence_life) for i in range(low,high+1)]
-        life_range=[min(lifetimes),max(lifetimes)]
+        sequence_lifetimes={i:sequence_lifetime(sheet,i,sequence_life) for i in range(low,high+1)}
+        life_range=[min(sequence_lifetimes.values()),max(sequence_lifetimes.values())]
     radius_range=[float(radius.get(key,-1)) for key in ('radius_min','radius_max')]
     # Installed Radius Random interpolates authored endpoints directly, even
     # descending ranges. Both endpoints must remain nonnegative for sprites.
@@ -320,6 +408,9 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
     spritecard=spritecard_settings(material or {},renderers[0]['function'])
     if spritecard is not None:
         renderer={**renderer,'orientation_type':spritecard['orientation'],'orientation control point':-1}
+    spritecard_fit_ignored=spritecard is not None and bool(renderer.get('animation_fit_lifetime',False))
+    from particle_sheet import renderer_parameters
+    renderer=renderer_parameters(renderer,spritecard=spritecard is not None)
     orientation=validate_orientation(renderer,renderers[0]['function'])
     from particle_dual_sequence import settings as dual_settings
     dual=dual_settings(material or {},renderer,renderers[0]['function'])
@@ -332,7 +423,7 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
     if yaw_modules:
         from particle_orientation import world_plane_yaw
         yaw_config=world_plane_yaw(yaw_modules[0],orientation,renderers[0]['function'],orientation_cp(renderer),spritecard=spritecard is not None)
-    yaw_ramps=[m for m in enabled(definition,'operators') if m['function']=='Ramp Scalar Linear Random' and m['parameters'].get('ramp field',3)==12]
+    yaw_ramps=[m for m in enabled(definition,'operators') if m['function'] in RAMP_OPERATORS and m['parameters'].get('ramp field',3)==12]
     if yaw_ramps:
         if renderers[0]['function']!='render_animated_sprites' or (spritecard is None and orientation==0):
             raise ValueError('Yaw ramps require verified animated-sprite yaw geometry')
@@ -342,11 +433,14 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
             'radius':float(radius['radius_min']),'lifetime_range':life_range,'radius_range':radius_range,'orientation':orientation,
             'orientation_control_point':orientation_cp(renderer) if orientation==2 else -1,
             'yaw_attribute':yaw_config,'spritecard_geometry':spritecard,'dual_sequence':dual,
+            'texture_renderer':renderer,'spritecard_fit_lifetime_ignored':spritecard_fit_ignored,
             'cpu_trail_geometry':renderers[0]['function']=='render_sprite_trail' and str((material or {}).get('sfm_particle_shader','')).casefold()=='unlitgeneric',
             'lifetime_exponent':float(life.get('lifetime_random_exponent',1)),'radius_exponent':float(radius.get('radius_random_exponent',1)),
             'ordered_lifetime_samples':lifetime_samples if len(lifetime_samples)>1 else None,
+            'sequence_lifetimes':sequence_lifetimes,
             'definition_lifetime':definition_lifetime if not lifetime_modules else None,
             'sequential_path':path_control,'initial_particles':initial_count,'experimental_ring':ring,
+            'particle_map_light':lit_color,
             'control_point':int(ring['control point number']) if ring else path_control['start'] if path_control else int(position.get('Starting Control Point',position.get('control_point_number',0)))}
 
 def birth_ranges(config,rng):
@@ -358,8 +452,12 @@ def birth_fades(definition,rng):
     result={}
     for index,operator in enumerate(enabled(definition,'operators')):
         if operator['function'] not in ('Alpha Fade In Random','Alpha Fade Out Random'):continue
-        word='in' if operator['function']=='Alpha Fade In Random' else 'out'
-        p=operator['parameters'];a=float(p.get(f'fade {word} time min',.25));b=float(p.get(f'fade {word} time max',.25))
+        p=operator['parameters']
+        if operator['function']=='Alpha Fade Out Random':
+            from particle_random_fade import RandomFade
+            result[index]=RandomFade(operator['function'],p).sample(rng)
+            continue
+        a=float(p.get('fade in time min',.25));b=float(p.get('fade in time max',.25))
         if not math.isfinite(a) or not math.isfinite(b) or min(a,b)<0:
             raise ValueError('Invalid alpha fade duration range')
         # Preserve endpoint order: uniform interpolation also supports authored
@@ -399,9 +497,9 @@ def appearance(definition,age,lifetime,radius,fade_durations=None,allow_signed_r
             {**m,'parameters':oscillation_samples.get(i,m['parameters'])} for i,m in enumerate(definition['modules']['operators'])]}}
     modules=enabled(definition,'operators')
     radius_remap=any(m['function']=='Remap Scalar' and m['parameters']['output field']==3 for m in modules)
-    radius_history=radius_remap or any(m['function']=='Ramp Scalar Linear Random' and m['parameters'].get('ramp field',3)==3 for m in modules) or any(m['function']=='Radius Scale' for m in modules)
+    radius_ramp=any(m['function'] in RAMP_OPERATORS and m['parameters'].get('ramp field',3)==3 for m in modules)
+    radius_history=radius_remap or radius_ramp or any(m['function']=='Radius Scale' for m in modules)
     full_radius_oscillation=any(m['function']=='Oscillate Scalar' and m['parameters'].get('oscillation field',7)==3 for m in modules)
-    radius_ramp=any(m['function']=='Ramp Scalar Linear Random' and m['parameters'].get('ramp field',3)==3 for m in modules)
     if radius_remap or full_radius_oscillation or radius_ramp:
         if creation_time is None:raise ValueError('Radius remap requires particle creation time')
         from particle_radius_remap import radius as remapped_radius
@@ -436,13 +534,9 @@ def appearance(definition,age,lifetime,radius,fade_durations=None,allow_signed_r
             elapsed=fraction if p.get('proportional 0/1',True) else age
             alpha*=min(1,max(0,elapsed/a)) if a>0 else 1.
         elif operator['function']=='Alpha Fade Out Random':
-            a=float(p.get('fade out time min',.25));b=float(p.get('fade out time max',.25))
-            if fade_durations is not None:a=float(fade_durations[index])
-            elif abs(a-b)>1e-7:raise ValueError('Random alpha fade-out requires a sampled birth duration')
-            remaining=1-fraction if p.get('proportional 0/1',True) else lifetime-age
-            fade=min(1,max(0,remaining/a)) if a>0 else float(remaining>0)
-            if p.get('ease in and out',False):fade=fade*fade*(3-2*fade)
-            alpha*=fade
+            from particle_random_fade import RandomFade, duration_for_birth
+            fade=RandomFade(operator['function'],p)
+            alpha=fade.opacity(duration_for_birth(fade,fade_durations,index),age,lifetime,alpha,1.)
         elif operator['function']=='Oscillate Scalar Simple':
             # Integrate sinusoidal attribute velocity from birth. Explicitly an
             # approximation: Source tick integration/order is not reproduced.
@@ -455,6 +549,7 @@ def appearance(definition,age,lifetime,radius,fade_durations=None,allow_signed_r
 def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_factory,scale=.0254,progress=None,experimental_decay=False,experimental_pull=False,experimental_spline=False,experimental_partial_lock=False,collision_trace=None,tint_provider=None,model_factory=None,simulation_contexts=None,retain_leaf_contexts=True,development_pull_lock=False,development_noise=False,particle_frame_step=1,physics_capture=None):
     import bpy
     from mathutils import Vector
+    from particle_frame_mesh import create as create_frame_mesh
     parent_segments=shot_segments(shot,system,shot.start,shot.start+shot.duration)
     # Overlapping transparent sprites must not terminate paths after 8 layers.
     scene.cycles.transparent_max_bounces=max(scene.cycles.transparent_max_bounces,128)
@@ -462,6 +557,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
     base_control_objects=control_objects
     collection=bpy.data.collections.new(system.name+' baked sprites')
     records=[];original_frame=scene.frame_current;depth_ranks={}
+    original_subframe=scene.frame_subframe
     last_scene_time=None
     def set_time(time):
         nonlocal last_scene_time
@@ -481,6 +577,28 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
     from particle_sampling import samples as sample_particle_frames
     particle_frames,particle_seconds,particle_next_frames=sample_particle_frames(frames,seconds,particle_frame_step)
     particle_frame_step=int(particle_frame_step)
+    if physics_capture is None:
+        from particle_chronological_bake import try_bake as bake_linked_collections
+        try:
+            linked_records=bake_linked_collections(system,descriptor,shot,scene,parent_segments,
+                particle_frames,particle_seconds,particle_next_frames,materials,control_objects,
+                collection,set_time,plan,curves_factory,scale,progress,particle_frame_step,
+                allow_pull=experimental_pull,allow_pull_lock=development_pull_lock,
+                collision_trace=collision_trace,model_factory=model_factory,tint_provider=tint_provider)
+        except Exception:
+            # This collection has never been linked to the scene. Discard only
+            # the partial output from this attempt, then let the worker report it.
+            for obj in list(collection.objects):
+                mesh=obj.data
+                bpy.data.objects.remove(obj,do_unlink=True)
+                bpy.data.meshes.remove(mesh)
+            bpy.data.collections.remove(collection)
+            scene.frame_set(original_frame,subframe=original_subframe)
+            raise
+        if linked_records is not None:
+            scene.collection.children.link(collection)
+            scene.frame_set(original_frame,subframe=original_subframe)
+            return linked_records
     # Child effects share this system's CP indices. Key by resolved shot time
     # so differing child clocks cannot reuse a position from another time.
     from particle_renderers import passes
@@ -597,7 +715,10 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
             maintained=any(module['function']=='emit to maintain count' for module in enabled(definition,'emitters'))
             cull_modules=[m for m in enabled(definition,'operators') if m['function']=='Cull when crossing plane']
             if cull_modules and maintained:raise ValueError('Plane culling with maintained emission requires ordered birth feedback')
-            has_tint=any(m['function']=='Color Random' and float(m['parameters'].get('tint_perc',0))!=0 for m in enabled(definition,'initializers'))
+            from particle_tint_color import uses_map_light
+            has_tint=any(uses_map_light(m) for m in enabled(definition,'initializers'))
+            if maintained and any(m['function']=='Color Lit Per Particle' for m in enabled(definition,'initializers')):
+                raise ValueError('Per-particle map lighting for maintained emission is unverified')
             if has_tint and tint_provider is not None and maintained:
                 raise ValueError('Tint provider for maintained particle lifecycle is unverified')
             use_shared_maintained=False
@@ -738,6 +859,25 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     record['velocity_noise_limitations']=['Converter RNG, physical-velocity integration, engine emission ticks and Source image parity remain approximate. Control-point/path multi-attribute births, parent/model births, maintained emission and shared strength/timing gates remain unsupported in this path.']
             else:
                 config=plan(planned_definition,sheet,experimental_decay=experimental_decay,experimental_ring=ring_enabled,experimental_partial_lock=experimental_partial_lock,allow_tint=tint_provider is not None,allow_burst_scaling=True,material=material)
+            speed_limits=[m['parameters'] for m in enabled(definition,'operators') if m['function']==SPEED_LIMIT]
+            speed_controls={}
+            if speed_limits:
+                if model_context is not None or parent_updates or collision_config is not None:
+                    raise ValueError('Speed limits are unsupported in the attached-model, parent-update or collision history')
+                from particle_speed_limit import settings as speed_settings
+                record['speed_limits']=[speed_settings(p) for p in speed_limits]
+                record.setdefault('limitations',[]).append(
+                    'Speed caps replay in authored operator order at 120 Hz. Source tick timing and reciprocal square-root rounding are approximate.')
+                points=descriptor['control_points']
+                highest=max((i for i,binding in enumerate(points) if binding),default=-1)
+                for limit in record['speed_limits']:
+                    cp=limit['control_point']
+                    if cp<0:continue
+                    binding=points[min(cp,highest)] if highest>=0 else None
+                    control=control_objects.get(binding['id']) if binding else None
+                    if control is None:
+                        raise ValueError(f'Speed limit requires imported control point {cp}')
+                    speed_controls[cp]=control
             cp_vector_modules=[m for m in enabled(definition,'initializers') if m['function']=='Remap Control Point to Vector']
             cp_vector_controls={}
             if cp_vector_modules:
@@ -752,6 +892,13 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
             def cp_vector_query(index):
                 control_point=cp_vector_controls[index].evaluated_get(scene.view_layers[0].depsgraph)
                 return tuple(float(v)/scale for v in control_point.matrix_world.translation)
+            simple_ramps=[m['parameters'] for m in enabled(definition,'operators')
+                          if m['function']=='Ramp Scalar Linear Simple']
+            if simple_ramps:
+                from particle_scalar_ramp import simple_settings
+                record['simple_scalar_ramps']=[simple_settings(p) for p in simple_ramps]
+                record.setdefault('limitations',[]).append(
+                    'Simple scalar ramps replay on the sampled particle clock. Source tick timing and reciprocal rounding are approximate.')
             if config.get('definition_lifetime') is not None:
                 record['definition_lifetime']=config['definition_lifetime']
             for force in enabled(definition,'forces'):
@@ -787,6 +934,9 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                 record['spritecard_geometry']=config['spritecard_geometry']
                 record['orientation_limitations']=['Material orientation overrides PCF orientation as in the installed SpriteCard path',
                     'Screen-size fades, shader float32 trig and Source visual parity remain unverified']
+            if config.get('spritecard_fit_lifetime_ignored'):
+                record['spritecard_fit_lifetime_ignored']=True
+                record.setdefault('limitations',[]).append('The installed SpriteCard renderer ignores animation_fit_lifetime and uses particle age with animation rates; texture frame interpolation remains approximate.')
             dual_tables={}
             if config.get('dual_sequence'):
                 record['dual_sequence']=config['dual_sequence']
@@ -805,7 +955,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     record['pull_limitations'][2]='One nonlocal pull force with full translation attachment; rotation, distance fades and shared timing/strength remain rejected'
             from particle_clock_prepared import PreparedInverse
             plane_force_configs=[m['parameters'] for m in enabled(definition,'forces') if m['function']=='Force based on distance from plane']
-            prepared_clock=PreparedInverse(segments) if (plane_force_configs or pull_modules or (ordered_spatial and twist_modules)) else None
+            prepared_clock=PreparedInverse(segments) if (speed_controls or plane_force_configs or pull_modules or (ordered_spatial and twist_modules)) else None
             plane_histories={}
             cp=descriptor['control_points'][config['control_point']]['id']
             control=control_objects[cp]
@@ -840,17 +990,45 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                 if orientation_id not in control_objects:raise ValueError(f'Sprite orientation control point {orientation_index} has no imported transform')
                 orientation_control=control_objects[orientation_id]
             path_controls=None
+            saved_path_phase=None
             if config['sequential_path']:
                 p=config['sequential_path']
-                path_controls=(control_objects[descriptor['control_points'][p['start']]['id']],control_objects[descriptor['control_points'][p['end']]['id']])
+                if 'saved' in p:
+                    if (simulation_only or definition.get('instance_id') in required_parent_ids
+                            or parent_initializer is not None or child_cp_config is not None
+                            or parent_updates or collision_config is not None or model_context is not None):
+                        raise ValueError('Saved path locks require an independent world-space render history')
+                    from particle_path import SequentialPhase,curve_point
+                    birth_shape,lock_shape,count,loop=p['saved']
+                    saved_path_phase=SequentialPhase(birth_shape,count,loop)
+                    saved_path_births={}
+                    axis=Vector((1.,0.,0.))
+                    path_controls={}
+                    for index in birth_shape.controls:
+                        points=descriptor['control_points']
+                        binding=points[index] if index<len(points) else None
+                        obj=control_objects.get(binding['id']) if binding else None
+                        if obj is None:
+                            raise ValueError(f'Saved path requires imported control point {index}')
+                        path_controls[index]=obj
+
+                    def path_transforms():
+                        return {index:(tuple(obj.matrix_world.translation),
+                                       tuple(obj.matrix_world.to_quaternion()@axis))
+                                for index,obj in path_controls.items()}
+
+                    record['saved_particle_path']={'control_points':list(path_controls),
+                                                   'sequential_pairs':birth_shape.paired,
+                                                   'particles_to_map':count}
+                    record.setdefault('limitations',[]).append(
+                        'Saved path locks integrate curve displacement from the birth time. Source tick sampling, initial fractional-tick motion and visual parity are approximate.')
+                else:
+                    path_controls=(control_objects[descriptor['control_points'][p['start']]['id']],control_objects[descriptor['control_points'][p['end']]['id']])
             path=definition['parameters']['material'].replace('\\','/')
             material={} if simulation_only else materials[path]
             from particle_sheet import coordinates
             sheet=json.loads(material.get('sfm_particle_sheet','{}'))
-            renderer=enabled(definition,'renderers')[0]['parameters']
-            if config['renderer']=='render_rope':
-                from particle_rope import settings as rope_settings
-                renderer=rope_settings(renderer)
+            renderer=config['texture_renderer']
             maximum=int(definition['parameters'].get('max_particles',1000))
             if maximum<=0 or maximum>100000:raise ValueError('Invalid maximum particle count')
             record['authored_maximum_particles']=maximum
@@ -886,11 +1064,23 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     value=float(control.matrix_world.translation[field])/scale
                     burst_scale_samples.append(dict(control_point=cp,component=field,shot_time=float(time),value_source_units=value))
                     return value
-                births=emitter_births(enabled(definition,'emitters'),segments,particle_seed(descriptor,definition),seconds,maximum_particles=maximum,burst_scale_sample=burst_scale_sample)
-                if any(m['function']=='emit_instantaneously' and int(m['parameters'].get('emission count scale control point',-1))>=0 for m in enabled(definition,'emitters')):
+                emitters=enabled(definition,'emitters')
+                births=emitter_births(emitters,segments,particle_seed(descriptor,definition),seconds,maximum_particles=maximum,burst_scale_sample=burst_scale_sample)
+                from particle_emitter_fade import PERIOD_KEY, settings as emitter_fade_settings
+                looping = [emitter_fade_settings(m['parameters'], allow_periodic=True)
+                           for m in emitters if m['function']=='emit_continuously' and m['parameters'].get(PERIOD_KEY, 0)]
+                if looping:
+                    record['continuous_emitter_strength_cycles'] = looping
+                    record.setdefault('limitations', []).append('Looping continuous emitter strength uses its authored collection-time phase. Individual Source tick boundaries and RNG ordering remain approximate.')
+                if any(m['function']=='emit_instantaneously' and int(m['parameters'].get('emission count scale control point',-1))>=0 for m in emitters):
                     record['burst_scale_samples']=burst_scale_samples
                     record.setdefault('limitations',[]).append('Control-point burst scaling samples once at the first emitting start crossing and preserves the initialized count. Continuous clock inversion approximates Source tick phase and previous-call interpolation; snapshot overrides remain unsupported.')
-                if any(m['function']=='emit noise' for m in enabled(definition,'emitters')):
+                noise_emitters=[m['parameters'] for m in emitters if m['function']=='emit noise']
+                if noise_emitters:
+                    from particle_noise_emitter import strength_timing
+                    timing=[values for p in noise_emitters if (values:=strength_timing(p))]
+                    if timing:
+                        record['noise_emitter_strength_timing']=timing
                     record['noise_emitter_limitations']=['Installed SFM lookup-table noise with approximate 120 Hz emission scheduling; engine tick phase, random ordering and live Source parity remain unverified']
             from particle_initial import prepend,creation_time
             initial_time=creation_time(parent_segments,float(definition.get('child_delay',0)))
@@ -916,7 +1106,14 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     'limitations':['Source selection distribution and RNG stream are approximate.',
                                     'Only zero distribution-growth time and unscaled control points are supported.']}
             lock=None if pull_lock_active else next((m['parameters'] for m in enabled(definition,'operators') if m['function']=='Movement Lock to Control Point'),None)
-            locked_control=control_objects[descriptor['control_points'][int(lock.get('control_point_number',0))]['id']] if lock else None
+            locked_control=None
+            if lock:
+                lock_index=int(lock.get('control_point_number',0))
+                bindings=descriptor.get('control_points',[])
+                binding=bindings[lock_index] if 0<=lock_index<len(bindings) else None
+                if not binding or binding.get('id') not in control_objects:
+                    raise ValueError(f'Particle attachment requires imported control point {lock_index}')
+                locked_control=control_objects[binding['id']]
             from particle_birth_capacity import ActiveBirthCapacity
             locked_births={};lock_fades={};active_birth_capacity=ActiveBirthCapacity(maximum);partial_lock=False;lock_positions={};lock_clock=None
             if lock and experimental_partial_lock:
@@ -947,6 +1144,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                 planned_definition=planned_definition, Vector=Vector, model_context=model_context, shot=shot,
                 pull_target_cache=pull_target_cache, segments=segments, scene=scene, prepared_clock=prepared_clock,
                 set_time=set_time, control_objects=control_objects, descriptor=descriptor, fps=fps,
+                speed_controls=speed_controls,
             )
             cull_history=None
             if cull_modules:
@@ -993,6 +1191,18 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                                for index,module in enumerate(definition['modules']['initializers'])
                                if module['function']=='Sequence Random' and module['parameters'].get('operator enabled',True)}
             sequence_context=sequence_contexts or None
+            velocity_controls = {}
+            for index, module in enumerate(definition['modules']['initializers']):
+                velocity_settings = module['parameters']
+                if module['function'] != 'Velocity Random' or not velocity_settings.get('operator enabled', True):
+                    continue
+                point = int(velocity_settings.get('control_point_number', 0))
+                points = descriptor['control_points']
+                binding = points[point] if point < len(points) else None
+                velocity_control = control_objects.get(binding['id']) if binding else None
+                if velocity_control is None:
+                    raise ValueError(f'Velocity Random requires imported control point {point}')
+                velocity_controls[index] = velocity_control
             birth_control_samples_static=False
             if (model_context is None and parent_initializer is None and collision_config is None
                     and tint_provider is None and not descriptor.get('control_models')
@@ -1000,6 +1210,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                 from particle_static_transform import transform_is_static
                 birth_control_samples_static=True
                 for point in descriptor['control_points']:
+                    if not point:continue  # Sparse unused slots have no scene transform.
                     obj=control_objects.get(point['id'])
                     if obj is None or not transform_is_static(obj):
                         birth_control_samples_static=False;break
@@ -1022,7 +1233,13 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     if birth_control is None:
                         raise ValueError(f'Sphere distribution control point {selected_cp} has no transform')
                 positions[birth.index]=birth_control.matrix_world.translation.copy()
-                if path_controls:
+                if saved_path_phase is not None:
+                    left,fraction=saved_path_phase.birth()
+                    controls=path_transforms()
+                    positions[birth.index]=Vector(curve_point(birth_shape.curves(controls)[left],fraction))
+                    lock_at_birth=curve_point(lock_shape.curves(controls,displacement=True)[left],fraction)
+                    saved_path_births[birth.index]=(left,fraction,Vector(lock_at_birth))
+                elif path_controls:
                     from particle_path import point
                     positions[birth.index]=Vector(point(birth.index,config['sequential_path']['parameters'],path_controls[0].matrix_world.translation,path_controls[1].matrix_world.translation))
                 if locked_control:locked_births[birth.index]=(locked_control.matrix_world.translation.copy(),locked_control.matrix_world.to_quaternion())
@@ -1046,11 +1263,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     if offset_control is None:raise ValueError(f'Offset initializer requires imported control point {cp}')
                     offset_rotations[offset_index]=offset_control.matrix_world.to_quaternion()
                 offset_rotation=offset_rotations or None
-                velocity=next((m['parameters'] for m in enabled(definition,'initializers') if m['function']=='Velocity Random'),None)
-                velocity_rotation=None
-                if velocity is not None:
-                    velocity_control=control_objects[descriptor['control_points'][int(velocity.get('control_point_number',0))]['id']]
-                    velocity_rotation=velocity_control.matrix_world.to_quaternion()
+                velocity_rotation = {index: obj.matrix_world.to_quaternion() for index, obj in velocity_controls.items()}
                 ring_context={'counter':birth.index,'batch_count':1,'rotation':tuple(tuple(row) for row in birth_control.matrix_world.to_quaternion().to_matrix())} if config.get('experimental_ring') else None
                 tint_arguments={} if tint_provider is None else {'tint_query':lambda parameters:tint_provider(definition,parameters,birth.time,birth.simulation_time)}
                 if noise_birth:
@@ -1127,6 +1340,15 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     # Model history now owns the pass-two spawn offset. The
                     # analytic appearance/motion state must not add it again.
                     states[birth.index]['offset']=Vector((0,0,0))
+                if config.get('particle_map_light') is not None:
+                    from particle_tint_color import color as tinted_color
+                    lit_color=config['particle_map_light']
+                    point=positions[birth.index]+states[birth.index]['offset']
+                    def lighting(_):
+                        if not lit_color['tint_perc']:
+                            return (0,0,0,0)
+                        return tint_provider.at_particle(definition,point,birth.time)
+                    states[birth.index]['rgb']=tinted_color(lit_color,lit_color['color1'],rng,lighting)
                 fades[birth.index]=birth_fades(definition,rng)
                 if partial_lock:
                     from particle_partial_lock import sampled_fades
@@ -1170,7 +1392,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                 instance=definition.get('instance_id')
                 from particle_decay_experimental import requires_extended_history
                 delayed_history=requires_extended_history(definition['modules']['operators'],experimental_decay)
-                if instance is not None and not plane_controls and collision_config is None and not delayed_history:
+                if instance is not None and not plane_controls and collision_config is None and not delayed_history and saved_path_phase is None:
                     from particle_parent_collection import Collection
                     sampler=evaluate_birth
                     if partial_lock:
@@ -1205,6 +1427,15 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
             color=definition['parameters'].get('color',[255,255,255,255])
             rgb=[c/255/12.92 if c/255<=.04045 else ((c/255+.055)/1.055)**2.4 for c in color[:3]]
             meshes=0;quads=0;nondegenerate_faces=0;physics_births={}
+            trail_duration_ramp=any(m['function'] in RAMP_OPERATORS and m['parameters'].get('ramp field')==10
+                                    for m in enabled(definition,'operators'))
+            trail_duration_history=trail_duration_ramp or any(m['function']=='Remap Scalar' and m['parameters']['output field']==10
+                                                             for m in enabled(definition,'operators'))
+            needs_alpha_history=any(m['function']=='Alpha Fade and Decay'
+                              or (m['function']=='Oscillate Scalar' and m['parameters'].get('oscillation field',7)==7)
+                              or (m['function']=='Ramp Scalar Linear Simple' and m['parameters'].get('ramp field',3)==7)
+                              for m in enabled(definition,'operators'))
+            trail_operators={}
             decay=next((m['parameters'] for m in enabled(definition,'operators') if m['function']=='Lifespan Decay'),None)
             if experimental_decay and decay is not None:
                 particle_samples=((i,frame,time,None) for i,(frame,time) in enumerate(zip(particle_frames,particle_seconds)))
@@ -1224,6 +1455,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     alive=scheduled_alive
                 if not alive:continue
                 set_time(float(time));camera=scene.camera.matrix_world.to_quaternion()
+                current_path=lock_shape.curves(path_transforms(),displacement=True) if saved_path_phase is not None else None
                 right=camera@Vector((1,0,0));up=camera@Vector((0,1,0));normal=camera@Vector((0,0,1))
                 orientation_rotation=orientation_control.matrix_world.to_quaternion() if orientation_control else None
                 if config['orientation']==1 and not config.get('spritecard_geometry'):
@@ -1255,7 +1487,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     radius,alpha=appearance(definition,age,lifetime,initial_radius,fades[birth.index],allow_signed_radius=bool(config.get('experimental_ring')),creation_time=birth.simulation_time,oscillation_samples=states[birth.index].get('scalar_oscillations'))
                     states[birth.index]['creation_simulation_time']=birth.simulation_time
                     offset,particle_rgb,particle_alpha,theta=evaluate_birth(birth,age,lifetime);r=radius*scale
-                    if any(m['function']=='Alpha Fade and Decay' or (m['function']=='Oscillate Scalar' and m['parameters'].get('oscillation field',7)==7) for m in enabled(definition,'operators')):
+                    if needs_alpha_history:
                         from particle_alpha_history import History as AlphaHistory
                         if birth.index not in alpha_histories:
                             alpha_histories[birth.index]=AlphaHistory(definition,states[birth.index],lifetime,fades[birth.index])
@@ -1274,6 +1506,9 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     x=(right*math.cos(theta)+up*math.sin(theta))*r
                     y=(-right*math.sin(theta)+up*math.cos(theta))*r
                     source_center=positions[birth.index]+offset
+                    if current_path is not None:
+                        left,fraction,lock_at_birth=saved_path_births[birth.index]
+                        source_center+=Vector(curve_point(current_path[left],fraction))-lock_at_birth
                     if locked_control:
                         birth_position,birth_rotation=locked_births[birth.index]
                         if partial_lock:
@@ -1305,11 +1540,19 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                     center=source_center+normal*(rank*epsilon);index=len(vertices)
                     if config['renderer']=='render_sprite_trail':
                         renderer=parameters(definition,'renderers','render_sprite_trail')
-                        from particle_oscillation import trail_duration
-                        duration=trail_duration(definition,states[birth.index]['trail_duration'],age)
-                        if any(m['function']=='Remap Scalar' and m['parameters']['output field']==10 for m in enabled(definition,'operators')):
+                        initial_trail=states[birth.index]['trail_duration']
+                        if trail_duration_history:
                             from particle_radius_remap import scalar_state
-                            _,duration=scalar_state(enabled(definition,'operators'),age,lifetime,initial_radius,birth.simulation_time,initial_trail=states[birth.index]['trail_duration'])
+                            if birth.index not in trail_operators:
+                                sampled=states[birth.index].get('scalar_oscillations',{})
+                                trail_operators[birth.index]=[
+                                    {**m,'parameters':sampled.get(i,m['parameters'])}
+                                    for i,m in enumerate(definition['modules']['operators'])]
+                            _,duration=scalar_state(trail_operators[birth.index],age,lifetime,initial_radius,
+                                                   birth.simulation_time,initial_trail=initial_trail)
+                        else:
+                            from particle_oscillation import trail_duration
+                            duration=trail_duration(definition,initial_trail,age)
                         previous=evaluate_birth(birth,max(0.,age-duration),lifetime)[0]
                         delta=offset-previous
                         if locked_control:
@@ -1317,15 +1560,20 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                             # endpoints, rather than rotating only local motion.
                             from particle_trail_history import previous_time
                             history_time=previous_time(segments,birth,float(time),age,duration)
-                            set_time(history_time)
-                            history_matrix=locked_control.matrix_world.copy()
-                            set_time(float(time))
-                            birth_position,birth_rotation=locked_births[birth.index]
                             previous_center=positions[birth.index]+previous
-                            from particle_lock_transform import center as locked_center
-                            previous_center=locked_center(previous_center,history_matrix,birth_position,birth_rotation,lock.get('lock rotation',False))
+                            if partial_lock:
+                                received=history_displacement(segments,birth,history_time,lifetime,lock_fades[birth.index],lock_position,lock_threshold,
+                                                              prepared_inverse=lock_clock)
+                                previous_center+=Vector(received)*scale
+                            else:
+                                set_time(history_time)
+                                history_matrix=locked_control.matrix_world.copy()
+                                birth_position,birth_rotation=locked_births[birth.index]
+                                from particle_lock_transform import center as locked_center
+                                previous_center=locked_center(previous_center,history_matrix,birth_position,birth_rotation,lock.get('lock rotation',False))
+                            set_time(float(time))
                             delta=source_center-previous_center
-                        elif delta.length<=1e-9:
+                        elif delta.length<=1e-9 and not speed_limits:
                             from particle_trail_velocity import displacement as trail_displacement
                             lookback=min(max(0.,age),max(0.,duration))
                             estimated,used=trail_displacement(delta,states[birth.index]['velocity'],lookback)
@@ -1364,7 +1612,7 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                         else:vertices.extend(world_corners(center,r,theta))
                     else:vertices.extend((center-x-y,center+x-y,center+x+y,center-x+y))
                     faces.append(tuple(range(index,index+4)))
-                    if physics_capture is not None and not locked_control and not plane_controls and config['renderer'] not in ('render_rope','render_sprite_trail'):
+                    if physics_capture is not None and not locked_control and not plane_controls and saved_path_phase is None and not speed_limits and config['renderer'] not in ('render_rope','render_sprite_trail'):
                         # Preserve initial world motion and each birth's identity;
                         # a later opt-in physics pass only moves these quads.
                         # Finite difference estimates initial source velocity.
@@ -1415,36 +1663,15 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                         vertices,faces,uv_coordinates,colors=ribbon(rope_points,rope_widths,rope_colors,tuple(normal),float(renderer.get('texel_size',1))*scale,float(renderer.get('texture_scroll_rate',0))*float(time-shot.start)+float(renderer.get('texture_offset',0)))
                     if not faces:continue
                 if not faces:continue
-                mesh=bpy.data.meshes.new(definition['name']+f' frame {frame}');mesh.from_pydata(vertices,[],faces)
-                nondegenerate_faces+=sum(p.area>0 for p in mesh.polygons)
-                mesh.materials.append(material);uv=mesh.uv_layers.new()
-                for corner,value in zip(uv.data,uv_coordinates):corner.uv=value
-                if dual_uvs:
-                    for name,values in dual_uvs.items():
-                        layer=mesh.uv_layers.new(name=name)
-                        for item,value in zip(layer.data,values):item.uv=value
-                    from particle_dual_sequence_material import BLEND_NAMES
-                    for name,values in zip(BLEND_NAMES,dual_blends):
-                        attribute=mesh.attributes.new(name,'FLOAT','CORNER')
-                        for item,value in zip(attribute.data,values):item.value=value
-                if outline_colors:
-                    from particle_distance_alpha import ATTRIBUTE
-                    outline=mesh.color_attributes.new(name=ATTRIBUTE,type='FLOAT_COLOR',domain='CORNER')
-                    outline.data.foreach_set('color',[v for color in outline_colors for v in color])
-                rgba=mesh.color_attributes.new(name='sfm_particle_color',type='FLOAT_COLOR',domain='CORNER')
-                for item,color_value in zip(rgba.data,colors):item.color=color_value
-                obj=bpy.data.objects.new(mesh.name,mesh);collection.objects.link(obj)
-                obj['sfm_baked_particle_effect']=definition['name'];obj['sfm_baked_frame']=int(frame)
-                from particle_identity import tag
-                tag(obj,definition)
+                obj=create_frame_mesh(collection,definition,frame,particle_next_frames[int(frame)],material,
+                    vertices,faces,uv_coordinates,colors,curves_factory,dual_uvs=dual_uvs,
+                    dual_blends=dual_blends,outline_colors=outline_colors)
+                nondegenerate_faces+=sum(p.area>0 for p in obj.data.polygons)
                 if physics_capture is not None and physics_samples:
                     physics_capture.add(obj,str(system.id)+':'+str(definition.get('instance_id') if definition.get('instance_id') is not None else definition['name'])+':'+str(definition.get('renderer_pass_index',0)),physics_samples,clock=segments)
                 if definition.get('renderer_pass_count',1)>1:
                     obj['sfm_particle_renderer_pass']=definition['renderer_pass_index']
                     obj['sfm_particle_renderer_function']=config['renderer']
-                curves=curves_factory(obj,obj.name+' visibility')
-                for attribute in ('hide_render','hide_viewport'):
-                    curves.add(attribute,[0,int(frame),particle_next_frames[int(frame)]],[True,False,True],interpolation='CONSTANT')
                 meshes+=1;quads+=len(faces)
             fade_values=[value for birth in fades.values() for value in birth.values()]
             if physics_capture is not None:record['physics_capture_births']=len(physics_births)
@@ -1456,6 +1683,17 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
             record['texture_sheet_sequences']=len(sheet)
             record['rotation_lock_baked']=bool(lock and lock.get('lock rotation',False))
             record['trail_control_motion_baked']=bool(lock and config['renderer']=='render_sprite_trail')
+            from particle_random_fade import describe_outgoing
+            outgoing_fades=describe_outgoing(enabled(definition,'operators'))
+            if outgoing_fades:
+                record['random_alpha_fade_out']=outgoing_fades
+            if config.get('particle_map_light') is not None:
+                record['particle_map_light']={'light_bias':config['particle_map_light']['tint_perc'],
+                                              'samples_birth_position':bool(config['particle_map_light']['tint_perc'])}
+            if partial_lock and record['trail_control_motion_baked']:
+                record['trail_fade_lock_both_endpoints']=True
+            if trail_duration_ramp:
+                record['trail_duration_ramp']=True
             if config['cpu_trail_geometry']:
                 record['trail_geometry']='Installed CPU corner layout: signed half-width, perspective side, current-to-tail UV order'
                 record['trail_radius_length_constraint']=bool(renderer.get('constrain radius to length',True))
@@ -1500,6 +1738,22 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
             if len(repeated_offsets)>1:
                 record['ordered_repeated_initializers']={'Position Modify Offset Random':len(repeated_offsets)}
                 record['limitations'].append('Repeated Position Modify Offset Random initializers are sampled and applied in authored order; Source random-stream parity is unverified')
+            for name in ('Color Random', 'Velocity Random', 'Velocity Noise'):
+                count = sum(m['function'] == name for m in enabled(definition, 'initializers'))
+                if count > 1:
+                    record.setdefault('ordered_repeated_initializers', {})[name] = count
+            birth_speed_remaps = [m['parameters'] for m in enabled(definition, 'initializers')
+                                  if m['function'] == 'Remap Initial Scalar'
+                                  and m['parameters'].get('input field', 8) == 8
+                                  and m['parameters'].get('output field', 3) == 5]
+            if birth_speed_remaps:
+                record['birth_time_rotation_speed_remaps'] = birth_speed_remaps
+                sample_indices = tuple(dict.fromkeys((next(iter(states)), next(reversed(states))))) if states else ()
+                record['birth_rotation_speed_samples'] = [
+                    {'creation_time': states[index]['creation_simulation_time'],
+                     'radians_per_second': math.radians(states[index]['rotation_speed'])}
+                    for index in sample_indices
+                ]
             if cull_history is not None:
                 record['plane_culling']['killed_births']=sum(cull_history.time(b.index) is not None for b in births if b.index in states)
             if record.get('experimental_delayed_decay'):
@@ -1528,11 +1782,23 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
             if any(m['function']=='Oscillate Vector' for m in enabled(definition,'operators')):record['limitations'].append('Vector position/RGB oscillation uses ordered current/previous-position history and clamped color writes on an approximate 120 Hz birth clock; drag follows the installed rounded log/exp formula. Converter birth samples and random-force ticks do not reproduce Source RNG identity; shared strength timing and visual parity remain unverified')
             if any(m['function']=='Oscillate Scalar Simple' and m['parameters'].get('oscillation field',7)!=16 for m in enabled(definition,'operators')):record['limitations'].append('Simple scalar oscillation uses integrated sinusoidal size/opacity/trail-duration changes; Source phase, tick integration and operator ordering fidelity are not verified')
             if secondary_operators:record['limitations'].append('Secondary opacity uses collection-time parabolic oscillation and ordered per-tick clamping, multiplied by primary opacity. The 120 Hz clock phase and Source visual parity remain approximate; timed strengths are unsupported.')
-            if any(m['function']=='random force' for m in enabled(definition,'forces')):record['limitations'].append('Random forces use independent 60 Hz samples per particle; Source RNG/tick correlation is not reproduced')
+            if any(m['function']=='random force' for m in enabled(definition,'forces')):
+                from particle_random_force_history import describe_strength
+                force_timing = describe_strength(enabled(definition, 'forces'))
+                if force_timing:
+                    record['random_force_strength'] = force_timing
+                record['limitations'].append('Random forces use independent 60 Hz samples per particle; Source RNG/tick correlation is not reproduced')
             if any(m['function']=='Radius Scale' for m in enabled(definition,'operators')):
                 mixed_radius=any(m['function']=='Oscillate Scalar Simple' and int(m['parameters'].get('oscillation field',7))==3 for m in enabled(definition,'operators'))
                 record['limitations'].append('Radius scales and radius oscillation replay in authored order on an approximate birth-relative 120 Hz clock; Source oscillation phase and tick integration remain unverified' if mixed_radius else 'Radius scales write from birth radius in authored order and hold inactive values on an approximate birth-relative 120 Hz clock; Source tick phase remains unverified')
             if any(m['function']=='Rotation Spin Roll' for m in enabled(definition,'operators')):record['limitations'].append('Roll spin uses analytic linear slowdown and non-overlapping collection-clock strength fades; Source interpolation/tick parity is unverified')
+            if any(m['function'] == 'Rotation Basic' for m in enabled(definition, 'operators')):
+                from particle_rotation_remap import basic_rotation_fades
+                rotation_fades = [basic_rotation_fades(m['parameters']) for m in enabled(definition, 'operators')
+                                  if m['function'] == 'Rotation Basic']
+                if any(any(fades) for fades in rotation_fades):
+                    record['rotation_basic_strength_fades'] = rotation_fades
+                    record['limitations'].append('Rotation Basic integrates authored strength over the collection clock; Source tick-phase parity is unverified')
             if any(m['function']=='Color Fade' and any(float(m['parameters'].get(k,0))!=0 for k in ('operator start fadein','operator end fadein','operator start fadeout','operator end fadeout')) for m in enabled(definition,'operators')):
                 record['limitations'].append('Timed Color Fade uses the installed positive-strength activation gate and preserves inactive RGB on an approximate 120 Hz collection clock; Source tick phase and color-space parity remain unverified')
         except Exception as exc:

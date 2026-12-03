@@ -11,8 +11,15 @@ byte clamps, amplification, and conversion into Blender linear color.
 converts positions into Source units, and owns collection caches and immutable
 parent history. Its cache keys use graph identity and authored parameters rather
 than transient Python dictionary identity. The arithmetic helper owns no cache.
-The initial context position remains an explicit caller input. Multiple renderer
-passes sharing tint state are rejected until their lifecycle is validated.
+The initial context position remains an explicit caller input. Control-point
+tint across multiple renderer passes still requires lifecycle validation.
+
+`Color Lit Per Particle` uses the same optional static map light sampler and
+blend. It reads lighting at each particle's resolved birth position and skips
+the control-point and parent caches. The authored light bias, palette, byte
+clamps and amplification are applied per birth. Multiple renderer passes use
+the same seeded birth positions. The sampler does not reproduce dynamic
+lighting or exact Source query and random-stream timing.
 
 Normal conversion still rejects nonzero Color Random tint by default. The source
 GUI now offers an opt-in Experimental particle map-light tint switch, and the

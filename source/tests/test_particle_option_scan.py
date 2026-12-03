@@ -20,6 +20,12 @@ class ParticleOptionScanTests(unittest.TestCase):
         found=detect(definition(forces=[('twist around axis',{})],operators=[('Movement Lock to Control Point',{})]))
         self.assertEqual(set(found),{'experimental_pull_lock'})
 
+    def test_per_particle_light_bias_recommends_the_map_tint_option(self):
+        enabled=definition(initializers=[('Color Lit Per Particle',{'light bias':.75})])
+        default=definition(initializers=[('Color Lit Per Particle',{})])
+        self.assertEqual(detect(enabled),{'experimental_tint':['Color Lit Per Particle samples map lighting']})
+        self.assertEqual(detect(default),{})
+
     def test_report_keeps_missing_asset_warning_and_current_setting(self):
         report={'sessions':[{'session':'one.dmx','effects':[{'system':'parent','definition':'child','options':{'experimental_noise':['Velocity Noise']}}],'errors':['Missing VMT']}]}
         text,keys=format_report(report,{'experimental_noise':False})

@@ -33,11 +33,12 @@ def validate(modules,allow_burst_scaling=False):
         else:raise ValueError('Unsupported emitter: '+function)
         if p.get('use parent particles for emission scaling',False) or float(p.get('scale emission to used control points',0))!=0:
             raise ValueError('Scaled particle emission is unsupported')
+        if function=='emit noise':
+            continue  # Its preflight uses the sampled shared strength, not the analytic fade validator.
         from particle_emitter_fade import settings
-        fades=settings(p)
+        fades=settings(p, allow_periodic=function=='emit_continuously')
         if function=='emit to maintain count' and any(fades):raise ValueError('Maintained emitter strength timing is unsupported')
         if function=='emit_instantaneously' and any(fades):raise ValueError('Burst emitter strength timing is unsupported')
-        if function=='emit noise' and any(fades):raise ValueError('Noise emitter strength fades are unsupported')
 
 def births(modules,segments,seed,frame_times=None,maximum_particles=1000,burst_scale_sample=None):
     validate(modules,allow_burst_scaling=burst_scale_sample is not None);merged=[]
@@ -108,5 +109,12 @@ def births(modules,segments,seed,frame_times=None,maximum_particles=1000,burst_s
                     result=[Birth(i,hi,simulation_at(segments,hi)) for i in range(count)]
                 break
         merged.extend((b.time,emitter_index,b.index,b.simulation_time) for b in result)
-    merged.sort(key=lambda item:item[:3])
-    return [Birth(i,time,clock) for i,(time,_,_,clock) in enumerate(merged)]
+    # Birth capacity runs on collection time. Different clock inverses can
+    # disagree by a few bits in scene time at the same emission boundary.
+    merged.sort(key=lambda item:(item[3],item[0],item[1],item[2]))
+    result=[]
+    for time,_,_,clock in merged:
+        if result:
+            time=max(time,result[-1].time)
+        result.append(Birth(len(result),time,clock))
+    return result

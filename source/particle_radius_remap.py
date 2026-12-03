@@ -1,10 +1,11 @@
-"""Ordered radius state on the converter's approximate birth-relative clock.
+"""Ordered radius and trail duration on the approximate birth-relative clock.
 
 Source tick phase is unverified. Creation time is immutable system time, not age.
 """
 import math
 from particle_scalar_remap import remap
 from particle_radius_scale import sample
+from particle_scalar_ramp import OPERATORS as RAMP_OPERATORS,history_settings,step as ramp_step
 
 
 def scalar_state(modules,age,lifetime,initial_radius,creation_time,step=1/120,allow_signed=False,initial_trail=None):
@@ -24,11 +25,12 @@ def scalar_state(modules,age,lifetime,initial_radius,creation_time,step=1/120,al
         for module in modules:
             p=module['parameters'];name=module['function']
             if not p.get('operator enabled',True):continue
-            if name=='Ramp Scalar Linear Random' and p.get('ramp field',3)==3:
-                from particle_scalar_ramp import settings,step as ramp_step
-                if any(p.get(name+' min',default)!=p.get(name+' max',default) for name,default in (('ramp rate',0),('start time',0),('end time',1))):
-                    raise ValueError('Radius ramp requires persistent birth-sampled parameters')
-                current=ramp_step(settings(p,(0.,0.,0.)),current,time,lifetime,time-previous)
+            if name in RAMP_OPERATORS and (p.get('ramp field',3)==3 or (p.get('ramp field')==10 and trail is not None)):
+                config=history_settings(name,p)
+                if config['field']==10:
+                    trail=ramp_step(config,trail,time,lifetime,time-previous)
+                else:
+                    current=ramp_step(config,current,time,lifetime,time-previous)
             elif name=='Radius Scale':current=sample(p,time/lifetime,initial_radius,current)
             elif name=='Remap Scalar' and p['output field']==3:
                 source={1:lifetime,3:current,8:creation_time}[p['input field']]

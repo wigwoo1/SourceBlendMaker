@@ -62,7 +62,8 @@ def sample(modules, rng):
 def value(definition,state,age,lifetime):
     """Evaluate yaw ramps independently; SpriteCard consumes this in radians."""
     modules=definition['modules']['operators']
-    if not any(m['function']=='Ramp Scalar Linear Random' and m['parameters'].get('ramp field',3)==12
+    from particle_scalar_ramp import OPERATORS as RAMP_OPERATORS
+    if not any(m['function'] in RAMP_OPERATORS and m['parameters'].get('ramp field',3)==12
                and m['parameters'].get('operator enabled',True) for m in modules):
         return state.get('yaw',0.)
     if '_yaw_ramp_history' not in state:

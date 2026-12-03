@@ -27,7 +27,13 @@ def build(math_node,operators,age,lifetime,initial,fade_attribute,rate=120.):
             proportional=p.get('proportional 0/1',True)
             elapsed=fraction if proportional else age
             value=elapsed if incoming else m('SUBTRACT',1 if proportional else lifetime,elapsed)
-            write(age,m('MULTIPLY',initial,clamp(m('DIVIDE',value,duration))),ge(age,0))
+            fade=clamp(m('DIVIDE',value,duration))
+            valid=ge(age,0)
+            if not incoming:
+                valid=m('MULTIPLY',valid,m('LESS_THAN',value,duration))
+                if p.get('ease in and out',True):
+                    fade=m('MULTIPLY',m('MULTIPLY',fade,fade),m('SUBTRACT',3,m('MULTIPLY',2,fade)))
+            write(age,m('MULTIPLY',initial,fade),valid)
         elif name=='Alpha Fade and Decay':
             for start,end,low,high in (
                 (float(p.get('start_fade_in_time',0)),float(p.get('end_fade_in_time',.5)),float(p.get('start_alpha',1)),1.),
