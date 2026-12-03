@@ -1,54 +1,39 @@
 {
-  "version": "0.28.60",
-  "zip": "SourceBlendMaker-Windows-0.28.60.zip",
-  "zip_sha256": "bd1cca6b7bc80f8c6f37ff2074b7d0d7a32b1c663c75168dd352dd08cfbef45a",
-  "zip_bytes": 20483558,
+  "version": "0.28.61",
+  "zip": "SourceBlendMaker-Windows-0.28.61.zip",
+  "zip_sha256": "e7beb0b1139e4a034a70fcf574130da5c9eb9d435f79752c1732b3f2a7d009e0",
+  "zip_bytes": 20503282,
   "zip_crc_verified": true,
-  "matched_source_files": 881,
+  "matched_source_files": 885,
   "gui_startup_verified": true,
   "source_tests": {
-    "total": 1137,
-    "passed": 1070,
+    "total": 1168,
+    "passed": 1101,
     "skipped": 67,
     "failures": 0
   },
   "extracted_tests": {
-    "total": 1137,
-    "passed": 1070,
+    "total": 1168,
+    "passed": 1101,
     "skipped": 67,
     "failures": 0
   },
   "native_checks": {
-    "focused_rotation_tests": {
-      "total": 12,
-      "passed": 12,
-      "skipped": 0,
-      "failures": 0,
-      "errors": 0
-    },
-    "local_control_pose": {
-      "synthetic_fixture": true,
-      "frames": 19,
-      "nonzero_control_point": 2,
-      "animated_constraint_and_moving_pivot": true,
-      "save_reopen": true,
-      "maximum_center_error_source_units": 2.1805649974560026e-07
-    },
-    "normal_dmx_worker": {
-      "effect": "merasmus_dazed",
-      "duration_seconds": 3,
-      "frame_meshes": 36,
-      "native_save_reopen": true,
-      "packed_textures": true,
-      "original_pcf_bytes_verified": true,
-      "original_definition_modules_and_parameters_verified": true,
-      "visible_render_pixels": 3011
-    },
+    "extracted_fading_lock_tests": 12,
+    "extracted_rope_tests": 3,
+    "synthetic_fading_fixture_save_reopen": true,
+    "synthetic_plain_and_spline_rope_fixture_save_reopen": true,
+    "unchanged_original_rainbow_arc_graph": "pyrotaunt_rainbow_arc_v3A",
+    "complete_graph_instances": 4,
+    "four_branch_rendered_visible": true,
     "extracted_module_origins_verified": true
   },
-  "particle_output_coverage_percent": 41.47,
-  "unresolved_particle_variants": 3306,
-  "unresolved_builtin_variants": 2852,
+  "particle_output_coverage_percent": 41.54,
+  "recorded_visible_variants": 2343,
+  "recorded_expected_empty_variants": 3,
+  "distinct_installed_variants": 5648,
+  "unresolved_particle_variants": 3302,
+  "unresolved_builtin_variants": 2848,
   "source_visual_parity_verified": false,
-  "scope": "Package startup, staged hashes, source/extracted tests, local-control pose baking and one short original-effect DMX conversion. Historical coverage and seven earlier development graphs are not an all-effects current-build retest."
+  "scope": "Extracted package startup, ZIP CRC and hashes, source/extracted unit tests, synthetic fading-lock and rope save/reopen fixtures, and one complete unchanged original four-branch rainbow particle graph rendered visibly with all worker modules loaded from the extracted package. These checks do not establish exact SFM timing, random streams, visual parity, or all-effects compatibility."
 }

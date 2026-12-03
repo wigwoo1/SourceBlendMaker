@@ -36,7 +36,7 @@ from particle_speed_limit import OPERATOR as SPEED_LIMIT, settings as speed_sett
 from particle_scalar_ramp import validate_supported as ramp_settings, step as ramp_step
 from particle_sprite_state import linear_color, sample
 from particle_twist_axis import acceleration as twist_acceleration, settings as twist_settings
-from particle_vector_history import movement
+from particle_vector_history import movement, settings as vector_settings, increment as vector_increment
 from particle_velocity import validate as velocity_control_point
 from particle_velocity_inherit import previous_position_delta
 
@@ -61,6 +61,7 @@ _OPERATORS = {
     'Rotation Basic', ROLL_SPIN, 'Movement Lock to Control Point', COPY_CONTROL_POINTS, PLACE_CONTROLS, *RANDOM_FADES,
     SPEED_LIMIT, AXIS_ROTATION,
     'Ramp Scalar Linear Simple',
+    'Oscillate Vector',
 }
 
 
@@ -103,7 +104,7 @@ class Clock:
 
 class Collection:
     def __init__(self, descriptor, definition, *, allow_pull=False, allow_pull_lock=False, allow_collision=False,
-                 model_birth=None, tint_query=None):
+                 model_birth=None, tint_query=None, allow_partial_lock=False):
         self.definition = definition
         self.identity = definition['instance_id']
         self.parent = definition['parent_instance_id']
@@ -140,9 +141,11 @@ class Collection:
         self.forces = []
         self.parent_initializer = None
         self.translation_lock = None
+        self.attachment_fades = False
         self.random_fades = {}
         self.roll_spins = {}
         self.axis_rotations = {}
+        self.vector_oscillations = {}
         self.sequence_lifetimes = None
         self.timed_color = None
         self.spatial_forces = []
@@ -155,7 +158,7 @@ class Collection:
         self.warps = ()
         self.model_birth = model_birth
         self.tint_query = tint_query
-        self.sphere_control_point = 0
+        self.birth_control_point = 0
         self.trails = any(m['function'] == 'render_sprite_trail' for m in _enabled(definition, 'renderers'))
         placements = [m for m in _enabled(definition, 'operators') if m['function'] == PLACE_CONTROLS]
         if len(placements) > 1:
@@ -251,7 +254,7 @@ class Collection:
         if (isinstance(sphere_control, bool) or sphere_control not in range(64)
                 or sphere.get('randomly distribute to highest supplied Control Point', False)):
             raise ValueError('Chronological sphere birth requires one valid control point')
-        self.sphere_control_point = int(sphere_control)
+        self.birth_control_point = int(sphere_control)
         if sphere_control:
             if (sphere.get('bias in local system', False) or sphere.get('create in model', 0)
                     or any(any(sphere.get(key, (0., 0., 0.))) for key in (
@@ -260,8 +263,19 @@ class Collection:
                 raise ValueError('Nonzero-CP sphere birth requires world-space direction and no mixed box placement')
             self.birth_control_points.add(int(sphere_control))
         box = self.initializers.get('Position Within Box Random', {})
-        if box.get('control point number', box.get('control_point_number', 0)) != 0:
-            raise ValueError('Chronological box birth requires control point zero')
+        if box and 'Position Within Sphere Random' in self.initializers:
+            raise ValueError('Mixed sphere and box birth positions are unsupported')
+        if box.get('use local space', False):
+            raise ValueError('Local-space box births require verified control transform interpolation')
+        box_control = box.get('control point number', box.get('control_point_number', 0))
+        if (isinstance(box_control, bool) or not isinstance(box_control, int)
+                or box_control not in range(64)):
+            raise ValueError('Chronological box birth requires one valid control point')
+        if box_control:
+            if self.parent_initializer:
+                raise ValueError('Nonzero-CP box and parent birth buffers require ordered initializer dispatch')
+            self.birth_control_point = box_control
+            self.birth_control_points.add(box_control)
         offset = self.initializers.get('Position Modify Offset Random', {})
         if offset.get('offset in local space 0/1', False) and offset.get('control_point_number', 0) != 0:
             raise ValueError('Chronological local offset requires control point zero')
@@ -299,7 +313,15 @@ class Collection:
         if len(locks) > 1:
             raise ValueError('Repeated chronological translation locks are unsupported')
         if locks:
-            self.translation_lock = TranslationStep(locks[0]['parameters'])
+            lock_parameters = locks[0]['parameters']
+            self.attachment_fades = any(lock_parameters.get(k, 1.) != 1. for k in (
+                'start_fadeout_min', 'start_fadeout_max', 'end_fadeout_min', 'end_fadeout_max'))
+            if self.attachment_fades and allow_partial_lock:
+                from particle_attachment_step import FadingTranslationStep
+                self.translation_lock = FadingTranslationStep(lock_parameters,
+                    str(particle_seed(descriptor, definition))+':attachment-fade', self.maximum_step)
+            else:
+                self.translation_lock = TranslationStep(lock_parameters)
         if spatial:
             if not any(m['function'] == 'Movement Basic' for m in self.operators):
                 raise ValueError('Linked spatial forces require Movement Basic')
@@ -321,7 +343,7 @@ class Collection:
             at_start = strength(config, 0.)
             # Only rotation blends by strength. Fade, color and radius in the
             # supported graph have unconditional dispatch.
-            if module['function'] not in ('Rotation Basic', ROLL_SPIN, AXIS_ROTATION, PULL_FORCE, 'random force', SPEED_LIMIT) and (at_start != 1. or any(
+            if module['function'] not in ('Rotation Basic', ROLL_SPIN, AXIS_ROTATION, 'Oscillate Vector', PULL_FORCE, 'random force', SPEED_LIMIT) and (at_start != 1. or any(
                     config.get(key, 0) for key in ('operator start fadein', 'operator start fadeout',
                                                    'operator end fadeout'))):
                 raise ValueError('Unsupported chronological operator strength')
@@ -334,6 +356,11 @@ class Collection:
                            for index, module in enumerate(self.operators) if module['function'] == ROLL_SPIN}
         self.axis_rotations = {index: axis_settings(module['parameters'])
                                for index, module in enumerate(self.operators) if module['function'] == AXIS_ROTATION}
+        self.vector_oscillations = {index: vector_settings(module['parameters'])
+                                   for index, module in enumerate(self.operators)
+                                   if module['function'] == 'Oscillate Vector'}
+        self.operator_source_indices = [index for index, module in enumerate(definition['modules']['operators'])
+                                        if module['parameters'].get('operator enabled', True)]
         seed = particle_seed(descriptor, definition)
         self.rng = random.Random(seed)
         self.random_fades = {index: (RandomFade(module['function'], module['parameters']),
@@ -374,7 +401,7 @@ class Collection:
                     continue
                 current, previous = pair
             else:
-                current = previous = points[self.sphere_control_point]
+                current = previous = points[self.birth_control_point]
             radius = float(self.parameters.get('radius', 5))
             lifetime = float(self.parameters.get('lifetime', 1.))
             for name, config in self.initializers.items():
@@ -504,6 +531,16 @@ class Collection:
             elif name == AXIS_ROTATION:
                 particle['current'], particle['previous'] = rotate_buffers(
                     rows, particle['current'], particle['previous'], pivot, amount)
+            elif name == 'Oscillate Vector' and lifetime > 0:
+                config = particle['vector_oscillations'][self.operator_source_indices[operator_index]]
+                change = vector_increment(config, age, lifetime, f32(clock.interval * amount))
+                if config['oscillation field'] == 0:
+                    fields = ('current', 'previous') if config['offset instead of accelerate position'] else ('current',)
+                    for field in fields:
+                        particle[field] = tuple(f32(x + dx) for x, dx in zip(particle[field], change))
+                else:
+                    particle['rgb'] = tuple(min(1., max(0., f32(x + dx)))
+                                            for x, dx in zip(particle['rgb'], change))
         if dead:
             _compact(self.particles, dead)
         if name == 'Movement Basic' and self.collision and self.particles:
@@ -601,7 +638,9 @@ class Graph:
     """One chronological state per descriptor instance, including empty parents."""
 
     def __init__(self, descriptor, origin, *, allow_pull=False, allow_pull_lock=False, collision_trace=None,
-                 model_births=None, tint_query=None):
+                 model_births=None, tint_query=None, allow_partial_lock=False):
+        from particle_names import normalize
+        descriptor = {**descriptor, 'definitions': [normalize(d) for d in descriptor['definitions']]}
         self.collections = {}
         self.roots = []
         self.host_tick = 0
@@ -612,7 +651,7 @@ class Graph:
             collection = Collection(descriptor, definition, allow_pull=allow_pull, allow_pull_lock=allow_pull_lock,
                                     allow_collision=collision_trace is not None,
                                     model_birth=(model_births or {}).get(definition['instance_id']),
-                                    tint_query=tint_query)
+                                    tint_query=tint_query, allow_partial_lock=allow_partial_lock)
             if collection.identity in self.collections:
                 raise ValueError('Repeated chronological collection identity')
             collection.previous_points = points

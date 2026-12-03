@@ -1,0 +1,48 @@
+Development follow-up after 0.28.60: ordered vector particle motion
+
+Oscillate Vector can move a particle back and forth or change its RGB color.
+The chronological graph solver now applies supported vector oscillation at its
+authored place among movement, axis rotation, and full translation locks.
+This uses the existing fixed 15 ms collection clock and baked Blender meshes.
+No additional option is required for vector oscillation itself.
+
+Position mode changes current position, which can alter subsequent movement.
+The authored "offset instead of accelerate position" mode changes current and
+previous positions together. Color mode clamps each RGB component to [0,1].
+Operator strength scales the full collection interval, including newborns.
+Reversed vector rate/frequency endpoints preserve their authored direction.
+Missing or invalid fields and unsupported dispatch transforms still fail.
+
+The same follow-up adds world-space box births at an authored nonzero control
+point. Both ordinary and chronological planning now recognize the Source
+"control point number" field. Missing controls, local-space box transforms,
+and unverified mixed parent/box dispatch remain rejected. Four exact installed
+factory aliases used by the rainbow PCFs are recognized: rotation_random,
+lifetime_random, radius_random, and radius_scale.
+
+Validation
+- Complete reachable Oscillate Vector routines match structurally between the
+  installed PET and SFM host binaries (623 instructions each). Existing native
+  metadata/default and wave checks remain the basis of the scalar math adapter.
+- Complete PositionLock routines also match structurally (656 instructions).
+  This is evidence for the next lock investigation, not new fading-lock support.
+- Focused tests check buffer writes, order, strength, newborns, RGB clamping,
+  zero lifetime, output sampling, reversed endpoints, and disabled module indices.
+- A synthetic Blender bake checks 31 saved/reopened frame meshes combining a
+  moving CP2 box anchor, axis rotation, vector offsets, gravity and a full lock.
+  Independent calculated centers differ by less than 0.000062 Source units.
+- Recorded eight-collection smoke buffers retain identical positions/births.
+
+The next development milestone adds optional per-step fading locks and rope
+baking; four complete original rainbow-arc graphs now have reviewed output.
+Larger top-level rainbow graphs retain another initializer gate. See
+PARTICLE_CHRONOLOGICAL_ATTACHMENT.txt for the newer checks and remaining limits.
+
+Limits
+Source random identity, SIMD reciprocal rounding, engine tick phase, and exact
+SFM images remain unverified. Local-space boxes, rotating locks and unsupported
+fading-lock combinations remain gated. The original vector-only checkpoint
+added no installed-definition credit; the subsequent combined milestone adds four.
+
+These development changes are not included in the published 0.28.60 ZIP.
+Local validation: diagnostics/chronological_vector_validation_20261203.json.

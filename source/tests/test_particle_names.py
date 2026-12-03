@@ -10,8 +10,16 @@ class ParticleNameTests(unittest.TestCase):
         self.assertEqual(canonical('RENDER_ROPE'),'render_rope')
 
     def test_unknown_names_are_not_guessed(self):
-        self.assertEqual(canonical('radius_random'),'radius_random')
         self.assertEqual(canonical('Unsupported Operator'),'Unsupported Operator')
+
+    def test_installed_factory_aliases_are_canonicalized(self):
+        for alias, expected in (
+                ('rotation_random', 'Rotation Random'),
+                ('lifetime_random', 'Lifetime Random'),
+                ('radius_random', 'Radius Random'),
+                ('radius_scale', 'Radius Scale')):
+            with self.subTest(alias=alias):
+                self.assertEqual(canonical(alias), expected)
 
     def test_original_metadata_and_parameters_are_preserved(self):
         parameters={'operator enabled':False,'output minimum':7}

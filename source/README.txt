@@ -1,3 +1,19 @@
+SourceBlendMaker 0.28.61
+
+Chronological particle updates: verified vector motion, authored nonzero box
+control points and four native operator aliases. Optional fading translation
+locks and connected rope geometry are now available in the chronological bake
+when their existing experimental options and graph constraints allow them.
+Four complete original rainbow-arc graphs baked, saved/reopened and rendered
+with all four branches. Larger rainbow roots and other unsupported graph
+combinations remain gated. See PARTICLE_CHRONOLOGICAL_VECTOR.txt and
+PARTICLE_CHRONOLOGICAL_ATTACHMENT.txt for details and limitations.
+
+Recorded output coverage: 2,343 visible plus three expected-empty outcomes
+across 5,648 distinct installed definition-content variants (41.54%). There
+are 3,302 unresolved variants, including 2,848 built-in variants. Historical
+receipts are not all current-build retests. These counts are not overall goal
+completion or proof of exact SFM visual parity. See PARTICLE_INSTALL_COVERAGE.md.
 0.28.60: Supported Movement Rotate Particle Around Axis graphs
 now rotate current and previous position buffers in authored operator order.
 World axes, evaluated local CP orientations and operator-strength fades are

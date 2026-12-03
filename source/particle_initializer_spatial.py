@@ -32,7 +32,9 @@ def bind(rng, control_query, particle_id, handlers=None, velocity_sink=None,
             b, _ = control(end)
             return {}, point(particle_id, p, a, b)
         if name == 'Position Within Box Random':
-            origin, _ = control(p.get('control_point_number', 0))
+            if p.get('use local space', False):
+                raise ValueError('Local-space box births require verified control transform interpolation')
+            origin, _ = control(p.get('control point number', p.get('control_point_number', 0)))
             low, high = p.get('min', (0, 0, 0)), p.get('max', (0, 0, 0))
             if len(low) != 3 or len(high) != 3:
                 raise ValueError('Box birth position requires three components')

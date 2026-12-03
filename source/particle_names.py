@@ -17,9 +17,17 @@ FUNCTIONS=(
     'Force based on distance from plane','Position Along Epitrochoid',
 )
 NAMES={name.casefold():name for name in FUNCTIONS}
+# Exact Source factory aliases observed in the installed PET definition table.
+# Keep this explicit: other snake-case names can identify different modules.
+ALIASES={
+    'rotation_random':'Rotation Random',
+    'lifetime_random':'Lifetime Random',
+    'radius_random':'Radius Random',
+    'radius_scale':'Radius Scale',
+}
 
 def canonical(name):
-    return NAMES.get(name.casefold(),name)
+    return ALIASES.get(name, NAMES.get(name.casefold(),name))
 
 def normalize(definition):
     groups={}

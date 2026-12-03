@@ -137,6 +137,10 @@ def plan(definition,sheet=None,experimental_decay=False,experimental_ring=False,
         for module in enabled(definition,'initializers'):
             if module['function']=='Position Modify Warp Random':warp_settings(module['parameters'])
     position=positions[0]['parameters']
+    if positions[0]['function']=='Position Within Box Random':
+        if position.get('use local space', False):
+            raise ValueError('Local-space box births require verified control transform interpolation')
+        position=dict(position,control_point_number=position.get('control point number',position.get('control_point_number',0)))
     ring=None
     if positions[0]['function']=='Position From Chaotic Attractor':
         from particle_chaotic_attractor import validate as validate_chaotic
@@ -584,7 +588,8 @@ def _bake(system,descriptor,shot,scene,frames,seconds,fps,materials,curves_facto
                 particle_frames,particle_seconds,particle_next_frames,materials,control_objects,
                 collection,set_time,plan,curves_factory,scale,progress,particle_frame_step,
                 allow_pull=experimental_pull,allow_pull_lock=development_pull_lock,
-                collision_trace=collision_trace,model_factory=model_factory,tint_provider=tint_provider)
+                collision_trace=collision_trace,model_factory=model_factory,tint_provider=tint_provider,
+                allow_partial_lock=experimental_partial_lock,allow_spline=experimental_spline)
         except Exception:
             # This collection has never been linked to the scene. Discard only
             # the partial output from this attempt, then let the worker report it.

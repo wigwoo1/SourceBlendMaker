@@ -10,8 +10,13 @@ class VectorOscillationTests(unittest.TestCase):
         self.assertEqual(result['modules']['operators'],[])
         self.assertEqual(len(source['modules']['operators']),1)
     def test_invalid_ranges_and_fields_rejected(self):
-        for p in ({'oscillation rate min':[0,1,0]},{'oscillation field':4},{'oscillation frequency max':[1,float('nan'),1]}):
+        for p in ({'oscillation rate min':[0,float('inf'),0]},{'oscillation field':4},{'oscillation frequency max':[1,float('nan'),1]}):
             with self.assertRaises(ValueError):resolve_zero_rate(self.definition(p))
+    def test_reversed_nonzero_range_is_retained_for_history(self):
+        source=self.definition({'oscillation rate min':[0,1,0]})
+        result,removed=resolve_zero_rate(source)
+        self.assertFalse(removed)
+        self.assertIs(result,source)
     def test_nonzero_is_retained_for_history(self):
         source=self.definition({'oscillation rate max':[1,0,0]})
         result,removed=resolve_zero_rate(source)

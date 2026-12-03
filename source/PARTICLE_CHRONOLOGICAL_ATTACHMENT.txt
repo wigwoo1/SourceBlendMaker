@@ -1,0 +1,57 @@
+Development follow-up after 0.28.60: fading locks and connected ropes
+
+Some particle effects follow a moving control point for part of their lifetime,
+then gradually detach. Supported chronological graphs now handle these fading
+translation locks in their authored order with movement and vector oscillation.
+Enable the existing Experimental particle attachment fades option for them.
+Rotation locks, distance fades and overlapping/reversed fade ranges remain
+unsupported on this path.
+
+The installed Source operator draws fresh fade thresholds each collection step.
+This adapter follows that schedule, including padded groups of four particles.
+It applies the remaining attachment and the newborn's fraction of the step to
+both current and previous positions. Jump threshold zero disables the distance
+jump check. This path does not undo motion already received after detachment.
+It uses a stable converter random stream; exact Source random identity and SIMD
+reciprocal rounding remain unverified. The older ordinary experimental lock
+adapter retains its separately documented approximation.
+
+Chronological graphs can also use the existing rope geometry adapters. Live
+buffer order is preserved, including transparent or zero-width knots. SpriteCard
+spline materials require Experimental spline ropes and rings. The particle
+scanner detects that material setting. Unsupported CP-distance UV scaling and
+atlas/dual-sequence rope mapping remain rejected.
+
+Verified scope
+- Twelve focused attachment tests and three rope preparation tests pass.
+- A separate interpreter checked 4,800 positive-quarter exponent lanes and
+  6,004 fade arithmetic lanes against persisted native instructions. This does
+  not execute the game DLL or reproduce its reciprocal/random implementation.
+- Full Python suite: 1,168 tests, 1,101 passed, 67 skipped outside Blender.
+  All 484 first-party Python files compile.
+- A 31-frame combined axis/vector/gravity/fading-lock bake saved and reopened.
+  Independent centers differ by less than 0.000062 Source units.
+- Plain and spline rope fixtures preserved buffer order and a transparent,
+  zero-width knot through Blender save/reopen.
+- The recorded eight-collection converter smoke regression retained identical
+  positions and birth counts.
+- Four unchanged full pyrotaunt_rainbow_arc_v3A graphs, from the four TF
+  flamethrower PCFs, baked six seconds, saved/reopened with packed textures and
+  rendered all four visual branches. All 24 full/root/component images were
+  reviewed. This adds four distinct definition-content outcomes, not sixteen.
+
+Remaining limits
+The four larger pyrotaunt_rainbow roots still require another initializer.
+Native rope batching, persistent UV context, texture mapping dimension, engine
+tick phase, random identity, GPU rounding and exact SFM images remain unverified.
+A sharp bend is visible in the diagnostic rope; there is no matching SFM render
+to establish whether it matches the original effect.
+
+Recorded installed outcomes: 41.54%; 3,302 unresolved variants, including 2,848
+built-in. This measures recorded output presence, not overall goal completion.
+
+These source changes are not in the published 0.28.60 ZIP. A new package is the
+next release step. Reconvert a session with the relevant options after installing
+that newer package.
+
+Local evidence: diagnostics/chronological_attachment_rope_validation_20261203.json

@@ -58,9 +58,12 @@ def _plan_for_collection(collection, material, sheet, plan):
     operators = []
     for module in modules['operators']:
         name = module['function']
-        if name in (COPY_CONTROL_POINTS, AXIS_ROTATION):
+        if name in (COPY_CONTROL_POINTS, AXIS_ROTATION, 'Oscillate Vector'):
             # Graph validated and executes these operators. The legacy planner
             # is used only for remaining attributes, renderer and material.
+            continue
+        if name == 'Movement Lock to Control Point' and collection.attachment_fades:
+            # The optional chronological lock owns these ordered buffer writes.
             continue
         if name in ('Rotation Basic', ROLL_SPIN):
             module = {**module, 'parameters': {key: value for key, value in module['parameters'].items()
@@ -97,7 +100,7 @@ def _plan_for_collection(collection, material, sheet, plan):
                 allow_tint=collection.tint_query is not None)
 
 
-def _prepare(graph, materials, plan):
+def _prepare(graph, materials, plan, *, allow_spline=False):
     passes = {}
     records = {}
     for part in graph.collections.values():
@@ -108,6 +111,9 @@ def _prepare(graph, materials, plan):
                   'rendered': True, 'approximate': True, 'chronological_collections': True,
                   'limitations': list(_LIMITATIONS), 'frame_meshes': 0, 'total_quads': 0}
         records[part.identity] = record
+        if part.vector_oscillations:
+            record['chronological_vector_oscillations'] = len(part.vector_oscillations)
+            record['limitations'].append('Vector oscillation runs in authored order with motion and locks on the collection clock; converter birth random samples and scalar wave rounding do not reproduce Source SIMD/RNG identity.')
         if part.model_birth:
             record['chronological_model_births'] = True
             record['sfm_model_query_ignored_settings'] = part.model_birth.ignored_settings
@@ -115,7 +121,12 @@ def _prepare(graph, materials, plan):
         if part.translation_lock:
             record['chronological_translation_lock'] = True
             record['chronological_translation_lock_control_point'] = part.translation_lock.control_point
-            record['limitations'].append('Full translation lock follows its control point at each collection step; rotation and fading locks use the existing bake paths.')
+            if part.attachment_fades:
+                record['chronological_attachment_fade'] = {'sampling': 'per_collection_step',
+                    'random_stream': 'approximate_converter', 'draw_block_width': 4}
+                record['limitations'].append('Experimental fading translation locks sample fresh thresholds each collection step; exact Source random context identity and SIMD reciprocal rounding remain unverified. Rotation and distance fades remain unsupported.')
+            else:
+                record['limitations'].append('Full translation lock follows its control point at each collection step; rotation remains unsupported on this path.')
         if part.random_fades:
             record['chronological_random_alpha_fades'] = [
                 part.operators[index]['function'] for index in part.random_fades]
@@ -175,8 +186,8 @@ def _prepare(graph, materials, plan):
             record.update(simulation_only=True, simulated=True, no_visual_expected=True,
                           empty_geometry_reason='Rendererless collection supplies child simulation')
             continue
-        if len(renderers) != 1 or renderers[0]['function'] not in ('render_animated_sprites', 'render_sprite_trail'):
-            raise ValueError('Chronological rendering requires a single sprite or trail renderer')
+        if len(renderers) != 1 or renderers[0]['function'] not in ('render_animated_sprites', 'render_sprite_trail', 'render_rope'):
+            raise ValueError('Chronological rendering requires a single sprite, trail or rope renderer')
         material = materials.get(path)
         if (material is None or material.get('sfm_particle_distance_alpha')
                 or material.get('sfm_refraction_experimental')):
@@ -189,6 +200,17 @@ def _prepare(graph, materials, plan):
         sheet = json.loads(material.get('sfm_particle_sheet', '{}'))
         config = _plan_for_collection(part, material, sheet, plan)
         renderer = config['texture_renderer']
+        if config['renderer'] == 'render_rope':
+            spline = material.get('sfm_particle_material_spline_type', 0)
+            if spline not in (0, 1) or (spline == 1 and not allow_spline):
+                raise ValueError('Chronological spline ropes require Experimental spline ropes and rings')
+            if sheet or config['dual_sequence']:
+                raise ValueError('Chronological rope atlas/dual-sequence mapping is unverified')
+            if spline == 1 and renderer['subdivision_count'] <= 0:
+                raise ValueError('Chronological spline ropes require positive subdivisions')
+            config['chronological_spline'] = spline == 1
+            record['chronological_rope'] = {'point_order': 'collection_buffer', 'decoded_spline': spline == 1}
+            record['limitations'].append('Ropes consume the live collection buffer in order, including zero-width or transparent knots. Existing spline/ribbon geometry is reused; native batch continuation, persistent UV context, texture mapping dimension and SFM visual parity remain unverified.')
         if config['spritecard_fit_lifetime_ignored']:
             record['spritecard_fit_lifetime_ignored'] = True
             record['limitations'].append('The installed SpriteCard renderer ignores animation_fit_lifetime; its age/rate clock is independent of collision-cleared lifetime. Texture frame interpolation remains approximate.')
@@ -218,10 +240,51 @@ def _prepare(graph, materials, plan):
     return passes, records
 
 
+def _rope_mesh(collection, particles, settings, record, frame, next_frame, camera, scale, curves):
+    from mathutils import Vector
+    material, _, _, config, _ = settings
+    renderer = config['texture_renderer']
+    # The installed spline renderer reads contiguous current/radius/RGBA
+    # attributes by particle-buffer index. Do not sort by age or discard hidden
+    # knots: either operation changes which particle positions are connected.
+    points = [tuple(v*scale for v in p['current']) for p in particles.particles]
+    if len(points) < 2:
+        return
+    widths = [p['radius']*scale for p in particles.particles]
+    colors = [(*p['rgb'], p['alpha']) for p in particles.particles]
+    if config['chronological_spline']:
+        from particle_spline import mesh_geometry, longitudinal_coordinates, shader_color
+        image = next((node.image for node in material.node_tree.nodes
+                      if node.type == 'TEX_IMAGE' and node.image), None)
+        if image is None:
+            raise ValueError('Spline UV mapping requires a material texture')
+        count = renderer['subdivision_count']
+        along = longitudinal_coordinates(points, count, renderer['texel_size']/scale,
+            particles.clock.time, renderer['texture_scroll_rate'], renderer['texture_offset'], int(image.size[1]))
+        vertices, faces, uv, rgba = mesh_geometry([(*p, width) for p, width in zip(points, widths)],
+            [shader_color(c) for c in colors], count, tuple(camera.translation), along,
+            radius_trail_fade=float(material.get('sfm_particle_material_radius_trail_fade', 1.)),
+            alpha_trail_fade=float(material.get('sfm_particle_material_alpha_trail_fade', 1.)), scale=1.)
+    else:
+        from particle_rope import subdivide, ribbon
+        points, widths, colors = subdivide(points, widths, colors, renderer['subdivision_count'])
+        normal = camera.to_quaternion() @ Vector((0., 0., 1.))
+        vertices, faces, uv, rgba = ribbon(points, widths, colors, tuple(normal), renderer['texel_size']*scale,
+            renderer['texture_scroll_rate']*particles.clock.time+renderer['texture_offset'])
+    if not faces:
+        return
+    obj = create(collection, particles.definition, frame, next_frame, material, vertices, faces, uv, rgba, curves)
+    record['frame_meshes'] += 1
+    record['total_quads'] += len(faces)
+    record['renderable_geometry_generated'] |= any(p.area > 0 for p in obj.data.polygons)
+
+
 def _mesh(collection, particles, settings, record, frame, next_frame, camera, scale, curves):
     from mathutils import Vector
 
     material, sheet, renderer, config, dual_tables = settings
+    if config['renderer'] == 'render_rope':
+        return _rope_mesh(collection, particles, settings, record, frame, next_frame, camera, scale, curves)
     sprite = config['spritecard_geometry']
     dual = config['dual_sequence']
     vertices, faces, uv, colors = [], [], [], []
@@ -303,7 +366,7 @@ def _mesh(collection, particles, settings, record, frame, next_frame, camera, sc
 def try_bake(system, descriptor, shot, scene, segments, frames, seconds, next_frames,
              materials, control_objects, collection, set_time, plan, curves, scale, progress,
              particle_frame_step, *, allow_pull=False, allow_pull_lock=False, collision_trace=None, model_factory=None,
-             tint_provider=None):
+             tint_provider=None, allow_partial_lock=False, allow_spline=False):
     """Choose this solver only after validating the whole linked graph."""
     if not applicable(descriptor, segments, allow_pull=allow_pull, collision_trace=collision_trace,
                       model_factory=model_factory) or scene.camera is None:
@@ -345,10 +408,11 @@ def try_bake(system, descriptor, shot, scene, segments, frames, seconds, next_fr
                 model_births[definition['instance_id']] = chronological_birth(context)
         graph = Graph(descriptor, sample_control(0)[0], allow_pull=allow_pull, allow_pull_lock=allow_pull_lock,
                       collision_trace=collision_trace, model_births=model_births,
-                      tint_query=tint_query if tint_provider is not None else None)
+                      tint_query=tint_query if tint_provider is not None else None,
+                      allow_partial_lock=allow_partial_lock)
         graph.collision_scene = descriptor.get('collision_scene', {})
         controls = {index: controls[index] for index in {0} | graph.force_control_points | graph.lock_control_points}
-        passes, records = _prepare(graph, materials, plan)
+        passes, records = _prepare(graph, materials, plan, allow_spline=allow_spline)
     except (ValueError, TypeError, OverflowError) as exc:
         if progress:
             progress(f'{system.name}: linked particle simulation unavailable: {exc}')
@@ -379,6 +443,8 @@ def try_bake(system, descriptor, shot, scene, segments, frames, seconds, next_fr
                       visible_sample_count=visible_samples)
         if graph.collections[key].collision:
             record['collision_lifetime_writes'] = graph.collections[key].collision_lifetime_writes
+        if graph.collections[key].attachment_fades:
+            record['chronological_attachment_fade']['random_draws'] = graph.collections[key].translation_lock.random_draws
         if not generated:
             record.setdefault('empty_geometry_reason', 'No visible particles at requested frames')
     return list(records.values())

@@ -1,8 +1,14 @@
-Current development evidence (2026-12-03): 2,339 visible plus three expected-empty
-outcomes across 5,648 installed definition variants (41.47%). There are 3,306
-variants without an output outcome, including 2,852 built-in variants. These
+Current development evidence (2026-12-03): 2,343 visible plus three expected-empty
+outcomes across 5,648 installed definition variants (41.54%). There are 3,302
+variants without an output outcome, including 2,848 built-in variants. These
 records include historical builds; they are not all current-build retests or
 proof of SFM visual parity. Overall goal completion remains unmeasured.
+The combined chronological vector/box/attachment/rope follow-up adds four exact
+definition-content outcomes from four unchanged original rainbow-arc graphs.
+All 24 full/root/component renders were reviewed; larger rainbow roots still
+need another initializer. See PARTICLE_CHRONOLOGICAL_ATTACHMENT.txt and
+diagnostics/chronological_attachment_rope_validation_20261203.json. These
+development changes are not yet in the published 0.28.60 package.
 The axis-rotation follow-up in diagnostics/axis_rotation_validation_20261203.json
 adds six distinct visible variants from seven unchanged original complete graphs.
 All 29 full/root/component images were reviewed. Separate synthetic local-CP pose

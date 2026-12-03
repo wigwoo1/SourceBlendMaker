@@ -1,0 +1,31 @@
+SourceBlendMaker 0.28.61 - chronological particle compatibility update
+
+This release includes the particle axis rotation support from 0.28.60 and the
+subsequent verified chronological particle work.
+
+- Adds vector motion in authored operator order, reversed-range handling,
+  disabled-operator sample indexing, nonzero control-point box spawning and
+  four verified Source operator-name aliases.
+- Adds an optional chronological fading translation lock. It keeps both live
+  position buffers, generates per-step fade thresholds and supports the
+  verified newborn and jump-threshold behavior. Rotation and distance fades,
+  overlapping/reversed fade ranges and other unsupported timing combinations
+  remain gated or approximate.
+- Adds chronological rope and spline-rope geometry using live buffer order,
+  retaining transparent and zero-width knots. Material modes outside the
+  verified set, CP-distance UV mapping, atlas/dual-sequence mapping and other
+  unsupported combinations remain gated.
+- Four unchanged original TF rainbow-arc graphs (four branches each) baked,
+  saved/reopened and rendered with original packed textures. The larger parent
+  rainbow graphs still have unsupported initializer combinations. This does
+  not establish exact SFM image, random-stream or timing parity.
+
+Validation: full Python suite 1,168 total, 1,101 passed and 67 skipped outside
+Blender; 484 first-party Python files compile. Release validation records
+extracted GUI startup, package hash/ZIP checks, extracted tests and focused
+native Blender checks. See the validation JSON for exact evidence.
+
+Recorded installation-wide outcomes are 2,343 visible plus three expected-empty
+variants out of 5,648 (41.54%), with 3,302 unresolved overall and 2,848 built-in.
+Historical results are not all retested against this release. The full particle
+compatibility goal and exact Source visual parity are unfinished.

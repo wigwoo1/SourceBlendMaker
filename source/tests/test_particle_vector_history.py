@@ -11,6 +11,17 @@ from particle_vector_history import DEFAULTS, History, evaluate, increment, samp
 def operator(name, parameters): return {'function': name, 'parameters': parameters}
 
 class OrderedVectorTests(unittest.TestCase):
+    def test_reversed_native_ranges_preserve_their_authored_direction(self):
+        class LowerEndpoint:
+            def uniform(self, low, high):
+                return low
+        p = sample({'oscillation rate min': (5., 4., 3.),
+                    'oscillation rate max': (-5., -4., -3.),
+                    'oscillation frequency min': (1., 2., 3.),
+                    'oscillation frequency max': (.5, .4, .3)}, LowerEndpoint())
+        self.assertEqual(p['oscillation rate min'], (5., 4., 3.))
+        self.assertEqual(p['oscillation frequency min'], (1., 2., 3.))
+
     def test_defaults_match_static_installed_receipt(self):
         receipt = json.loads((Path(__file__).resolve().parent/'fixtures/vector_parameter_binding_validation.json').read_text())
         for p in receipt['parameters']:

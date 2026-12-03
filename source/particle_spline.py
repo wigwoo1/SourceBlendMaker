@@ -1,7 +1,8 @@
-"""Disabled prototype of the installed splinecard VS2.0 position calculation.
+"""Math adapter for the converter's experimental splinecard geometry.
 
-Observed endpoint generation is included; size fades and complete effect integration
-remain pending. This module is not enabled in the production converter.
+Installed shader arithmetic and endpoint generation are represented here.
+Source batch continuation, texture context, GPU rounding and image parity
+remain unverified. Simulation is supplied by the caller.
 """
 import math
 
@@ -52,7 +53,7 @@ def longitudinal_coordinates(points,subdivisions,texel_size,clock,scroll_rate,
 
     Each knot chord contributes distance * texel_size, split evenly across its
     subdivisions. Source context changes, atlas bounds and Blender V convention
-    still need integration; this is deliberately a disabled diagnostic helper.
+    remain approximate in the converter's experimental adapters.
     """
     points=tuple(tuple(map(float,p)) for p in points)
     if len(points)<2 or any(len(p)!=3 or not all(math.isfinite(v) for v in p) for p in points):

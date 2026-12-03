@@ -31,8 +31,8 @@ def settings(parameters):
         if not isinstance(result[key], bool): raise ValueError('Invalid boolean clock/mode')
     for prefix in ('oscillation rate', 'oscillation frequency'):
         for suffix in (' min', ' max'): result[prefix + suffix] = vector(result[prefix + suffix])
-        if any(a > b for a, b in zip(result[prefix + ' min'], result[prefix + ' max'])):
-            raise ValueError('Reversed component range')
+        # Installed SIMD code samples min + u*(max-min), including negative
+        # differences. Original rainbow stars author both ranges in reverse.
     for key in ('start time min', 'start time max', 'end time min', 'end time max',
                 'oscillation multiplier', 'oscillation start phase'):
         if isinstance(result[key], bool): raise ValueError('Invalid numeric parameter')
