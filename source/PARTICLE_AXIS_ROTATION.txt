@@ -1,0 +1,58 @@
+Particle axis rotation -- 0.28.60
+
+Movement Rotate Particle Around Axis moves particles around a control-point
+pivot, such as orbiting stars or a ring of sparks. It is separate from spinning
+the individual particle image. Reconvert a session to bake supported effects.
+No additional experimental switch is needed for this operator itself. Other
+modules in the same effect still need their existing options and support.
+
+The converter now runs the operator in authored order on its chronological
+collection path. It rotates both the current and previous particle positions,
+so following movement operators inherit the rotated motion. The angle uses the
+full collection step and the authored rate. Operator strength blends positions
+after rotation; it does not scale the angle or use each particle's age.
+
+Installed omitted defaults are Rotation Axis = 0 0 1, Rotation Rate = 180 degrees
+per second, Control Point = 0, Use Local Space = false. The axis is normalized
+using the installed epsilon rule. World space uses that axis directly; local
+space uses the evaluated orientation of the selected imported control point.
+Animated constraints and a moving, nonzero pivot were checked in Blender.
+
+Evidence and checks
+- PET and SFM host class/metadata bindings, the operator and six setup/math
+  routines were compared statically. Game DLLs were never loaded or executed.
+- Twelve focused tests cover both buffers, pivots, normalization, signed rates,
+  zero axes, local controls, operator order, newborn timing, repeated rotations,
+  strength fades, output sampling and retained unsupported gates.
+- Full Python suite: 1,137 tests, 1,070 passed and 67 skipped outside Blender.
+- An independent 2,000-case cross/dot vector comparison checked 4,000 vectors.
+  Maximum difference was 0.001033 Source units, within a 0.004-unit tolerance.
+  This is a mathematical cross-check, not a native-runtime comparison.
+- A separate synthetic Blender fixture checked 19 baked frames with evaluated
+  CP2 constraint rotation and a moving pivot, then saved and reopened the file.
+  Its maximum center error was under 0.000001 Source units. No coverage credit.
+- The eight-instance recorded converter smoke regression retained identical
+  positions and birth counts using the new per-control orientation sampler.
+- Seven unchanged full original graphs baked, saved/reopened with packed
+  textures and rendered: test_classic_trail, merasmus_dazed,
+  spellbook_major_encircling, unusual_spellbook_circle_purple,
+  unusual_spellbook_circle_green, Workshop Spellbound and Workshop Arcana.
+  Every visual component was isolated after reopening the complete graph.
+  All 29 images were reviewed. Six distinct variants gained output evidence;
+  previously recorded components were not counted again.
+
+Limits
+The uninterrupted collection clock uses 15 ms steps and holds its latest state
+at output frames. Source random streams, exact tick phase, native trigonometric
+rounding and SFM visual parity remain unverified. Unsupported time transforms,
+invalid/overflowing vectors, renderer features and other graph modules remain
+rejected. Local-axis rotation on authored placed control points remains gated
+until orientation inheritance is verified. Rainbow full graphs still need
+nonzero-control box spawning; fixing axis rotation does not remove that gate.
+
+Detailed local receipts:
+diagnostics/axis_rotation_static_20261203.json
+diagnostics/axis_rotation_validation_20261203.json
+
+This feature is included in version 0.28.60. Existing converted projects must be
+reconverted to apply it. The older 0.28.59 ZIP remains unchanged.

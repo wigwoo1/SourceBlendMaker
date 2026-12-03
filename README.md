@@ -2,7 +2,7 @@
 
 Windows GUI for converting saved Source Filmmaker DMX sessions into Blender projects.
 
-Current verified Windows build: **0.28.59**. Download the Windows ZIP from [Releases](https://github.com/wigwoo1/SourceBlendMaker/releases/latest). Extract the entire folder and run `SourceBlendMaker.exe`.
+Current verified Windows build: **0.28.60**. Download the Windows ZIP from [Releases](https://github.com/wigwoo1/SourceBlendMaker/releases/latest). Extract the entire folder and run `SourceBlendMaker.exe`.
 
 ## Features
 
@@ -17,11 +17,11 @@ Current verified Windows build: **0.28.59**. Download the Windows ZIP from [Rele
 
 This is an actively developed converter. Source shaders, particles, timing, lighting and animation features do not all have exact Blender equivalents. Review conversion warnings and test representative renders.
 
-Recorded installed-particle output coverage is 41.36%, with 3,312 unresolved definition variants (2,856 built-in). This measures recorded output outcomes, not exact SFM visual matching or overall project completion. Historical receipts are not all current-build retests.
+Recorded installed-particle output coverage is 41.47%, with 3,306 unresolved definition variants (2,852 built-in). This measures recorded output outcomes, not exact SFM visual matching or overall project completion. Historical receipts are not all current-build retests.
 
-Version 0.28.59 fixes internal errors in supported linked particle graphs with empty parent collections and authored control-point placements into sparse session control lists. Earlier ordered collection, tint, texture and resource-packing work remains included. Native axis rotation and other unsupported operators remain unsupported. Experimental combinations remain opt-in and may be rejected. See the [release notes](source/RELEASE_NOTES_0.28.59.txt).
+Version 0.28.60 adds supported particle axis rotation in authored operator order, preserving current and previous positions, strength fades, pivots and evaluated imported control-point orientations. Seven complete original TF/Workshop graphs passed development bake/save/reopen/render checks. Other unsupported operators and contexts remain gated, including nonzero-control box spawning in rainbow graphs and local-axis rotation on authored placed controls. Earlier fixes and features remain included. See the [release notes](source/RELEASE_NOTES_0.28.60.txt) and [axis-rotation details](source/PARTICLE_AXIS_ROTATION.txt).
 
-Validation: 1,058 Python tests passed and 67 were skipped outside Blender, both in the development source and extracted release. GUI startup, ZIP integrity and 878 packaged source-file comparisons passed. Five focused Blender checks passed. An unchanged installed eight-instance smoke graph, tested through extracted package modules, baked, saved/reopened with packed textures and rendered visibly. The original sparse-placement operator also passed with authored positions and the imported external control preserved. The capture utility and instructions are included; local diagnostic reports and user sessions are excluded. See [build validation](BUILD_VALIDATION.json). Exact SFM visual parity remains unverified.
+Package validation: 1,070 Python tests passed and 67 were skipped outside Blender, both in development source and the extracted release. GUI startup, ZIP integrity and 881 packaged source-file comparisons passed. Extracted modules passed 12 focused rotation tests and a 19-frame synthetic control-point-2 constraint/moving-pivot fixture with save/reopen. A normal three-second DMX conversion of the original merasmus_dazed effect produced 36 particle frame meshes, reopened with packed textures and byte-verified original PCF data, and rendered visibly. Its original definition is retained apart from material-path separator normalization. The capture utility and instructions are included; local reports and user sessions are excluded. See [build validation](BUILD_VALIDATION.json). These checks do not establish exact SFM visual parity or all-effects compatibility.
 
 ## Assets and dependencies
 
@@ -31,7 +31,7 @@ The project uses a modified vendored copy of [SourceIO](https://github.com/REDxE
 
 ## Source and building
 
-The current application, tests, required data and vendored dependencies are in `source/`. The snapshot matches version 0.28.59. `SOURCE_MANIFEST.json` records each published source file's SHA-256.
+The current application, tests, required data and vendored dependencies are in `source/`. The snapshot matches version 0.28.60. `SOURCE_MANIFEST.json` records each published source file's SHA-256.
 
 To run from source on Windows, install Python 3.12 with Tcl/Tk and Blender 5.2, then run `python source/app.py`. Select your local Blender executable and SFM installation in the GUI.
 

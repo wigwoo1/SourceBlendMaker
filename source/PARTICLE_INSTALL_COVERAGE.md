@@ -1,20 +1,26 @@
-Current development evidence (2026-12-02): 2,333 visible plus three expected-empty
-outcomes across 5,648 installed definition variants (41.36%). There are 3,312
-variants without an output outcome, including 2,856 built-in variants. These
+Current development evidence (2026-12-03): 2,339 visible plus three expected-empty
+outcomes across 5,648 installed definition variants (41.47%). There are 3,306
+variants without an output outcome, including 2,852 built-in variants. These
 records include historical builds; they are not all current-build retests or
 proof of SFM visual parity. Overall goal completion remains unmeasured.
+The axis-rotation follow-up in diagnostics/axis_rotation_validation_20261203.json
+adds six distinct visible variants from seven unchanged original complete graphs.
+All 29 full/root/component images were reviewed. Separate synthetic local-CP pose
+and independent math checks add no installed-particle credit. See
+PARTICLE_AXIS_ROTATION.txt for behavior and remaining gates. Axis rotation is
+included in version 0.28.60; its release validation is a separate package check.
 Latest receipts: diagnostics/spritecard_fit_remaining_validation_20261202.json
 (51 exact graphs) and diagnostics/spritecard_pull_options_validation_20261202.json
 (nine more exact graphs, ten preserved rejections and a normal DMX resource test).
 The parent-context follow-up in diagnostics/original_parent_context_validation_20261202.json
 adds 16 exact component variants visibly rendered inside their original complete
-parent graphs. Its empty-collection reporting fix is newer than the published
-0.28.58 ZIP; the released ZIP's validation remains a separate frozen snapshot.
+parent graphs. Its empty-collection reporting fix shipped in version 0.28.59;
+each released ZIP's validation remains a separate frozen snapshot.
 The ordinary-bake follow-up in diagnostics/ordinary_parent_context_validation_20261202.json
 tests all 86 remaining ordinary parent contexts and adds seven component variants.
 Seven full graphs passed; two dark parent roots needed comparison against matching
 empty-background renders. Unsupported combinations and faint output remain
-uncredited. The sparse-control binding fix is also development source only.
+uncredited. The sparse-control binding fix also shipped in version 0.28.59.
 The authoritative current totals are in
 diagnostics/current_F_particle_full_scope_summary_20261014.json.
 

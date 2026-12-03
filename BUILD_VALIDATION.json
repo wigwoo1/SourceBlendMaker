@@ -1,46 +1,54 @@
 {
-  "version": "0.28.59",
-  "zip": "SourceBlendMaker-Windows-0.28.59.zip",
-  "zip_sha256": "9c30b4f14e39674ee5cc4910af5b8844aa2de4909f3403ef46354097ef71b90c",
-  "zip_bytes": 20472865,
+  "version": "0.28.60",
+  "zip": "SourceBlendMaker-Windows-0.28.60.zip",
+  "zip_sha256": "bd1cca6b7bc80f8c6f37ff2074b7d0d7a32b1c663c75168dd352dd08cfbef45a",
+  "zip_bytes": 20483558,
   "zip_crc_verified": true,
-  "matched_source_files": 878,
+  "matched_source_files": 881,
   "gui_startup_verified": true,
   "source_tests": {
-    "total": 1125,
-    "passed": 1058,
+    "total": 1137,
+    "passed": 1070,
     "skipped": 67,
     "failures": 0
   },
   "extracted_tests": {
-    "total": 1125,
-    "passed": 1058,
+    "total": 1137,
+    "passed": 1070,
     "skipped": 67,
     "failures": 0
   },
   "native_checks": {
-    "focused_tests": {
-      "total": 5,
-      "passed": 5,
+    "focused_rotation_tests": {
+      "total": 12,
+      "passed": 12,
       "skipped": 0,
       "failures": 0,
       "errors": 0
     },
-    "original_graph": {
-      "effect": "fireSmoke_collumnP",
-      "graph_instances": 8,
-      "empty_parent_and_active_children_verified": true,
+    "local_control_pose": {
+      "synthetic_fixture": true,
+      "frames": 19,
+      "nonzero_control_point": 2,
+      "animated_constraint_and_moving_pivot": true,
+      "save_reopen": true,
+      "maximum_center_error_source_units": 2.1805649974560026e-07
+    },
+    "normal_dmx_worker": {
+      "effect": "merasmus_dazed",
+      "duration_seconds": 3,
+      "frame_meshes": 36,
       "native_save_reopen": true,
       "packed_textures": true,
-      "original_pcf_bytes_unchanged": true,
-      "visible_render_pixels": 5176
+      "original_pcf_bytes_verified": true,
+      "original_definition_modules_and_parameters_verified": true,
+      "visible_render_pixels": 3011
     },
-    "original_sparse_operator_verified": true,
     "extracted_module_origins_verified": true
   },
-  "particle_output_coverage_percent": 41.36,
-  "unresolved_particle_variants": 3312,
-  "unresolved_builtin_variants": 2856,
+  "particle_output_coverage_percent": 41.47,
+  "unresolved_particle_variants": 3306,
+  "unresolved_builtin_variants": 2852,
   "source_visual_parity_verified": false,
-  "scope": "Maintenance fixes: GUI startup, staged hashes, source/extracted tests, native transforms, original sparse operator and one unchanged eight-instance graph. Historical coverage is not an all-effects current-build retest."
+  "scope": "Package startup, staged hashes, source/extracted tests, local-control pose baking and one short original-effect DMX conversion. Historical coverage and seven earlier development graphs are not an all-effects current-build retest."
 }

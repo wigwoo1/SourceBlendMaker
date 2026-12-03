@@ -1,0 +1,41 @@
+SourceBlendMaker 0.28.60
+
+Supported Movement Rotate Particle Around Axis effects now use the ordered
+collection solver. Reconvert a session to apply this to existing exports.
+
+- Rotates current and previous position buffers around the selected control
+  point, in authored operator order. Following movement retains rotated motion.
+- Uses the full collection step for the angle, including newborn particles.
+  Operator strength blends positions after rotation instead of scaling the angle.
+- Honors installed omitted defaults and axis normalization. Local-space axes
+  use evaluated imported control-point orientations, including supported animated
+  constraints and nonzero control points. World-space axes remain independent.
+- Retains all unsupported-feature checks. Local rotation on authored placed
+  control points still needs orientation-inheritance verification. Rainbow full
+  graphs still need nonzero-control box spawning; other operator and context
+  combinations can remain unsupported. No extra switch is needed for axis
+  rotation itself; other modules keep their existing option requirements.
+
+Development validation: seven unchanged complete original TF/Workshop graphs
+baked, saved/reopened with packed textures and rendered. All 29 full, root and
+component images were reviewed. Twelve focused tests cover rotation arithmetic,
+operator order, newborn timing, signed rates, pivots, fades and local controls.
+An independent 2,000-case math comparison and a synthetic 19-frame Blender CP2
+constraint/moving-pivot fixture also passed. The existing eight-instance smoke
+reference kept identical positions and birth counts with the new pose sampler.
+
+Full Python suite: 1,137 total, 1,070 passed and 67 skipped outside Blender.
+The final release validation JSON separately records GUI startup, archive/source
+hashes, extracted-source tests and the native checks completed on this package.
+The broader seven-graph development batch is not an all-effects release retest.
+
+Recorded output coverage: 2,339 visible plus three expected-empty outcomes across
+5,648 distinct installed definition-content variants (41.47%). There are 3,306
+unresolved variants, including 2,852 built-in variants. These counts include
+historical diagnostic builds. They do not measure overall goal completion or
+exact SFM visual matching. Source random streams, exact clock phase and native
+trigonometric rounding remain unverified. See PARTICLE_AXIS_ROTATION.txt.
+
+All earlier features remain included, including animation keyframe-rate sampling
+with interpolation at the original playback frame rate. Particle geometry
+sampling is separate and holds geometry between samples.

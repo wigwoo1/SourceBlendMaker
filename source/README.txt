@@ -1,3 +1,10 @@
+0.28.60: Supported Movement Rotate Particle Around Axis graphs
+now rotate current and previous position buffers in authored operator order.
+World axes, evaluated local CP orientations and operator-strength fades are
+handled on the collection clock. Seven unchanged original graphs passed native
+bake/save/reopen/render checks. Other unsupported graph modules remain gated.
+Reconvert to apply this feature. See PARTICLE_AXIS_ROTATION.txt.
+
 0.28.59: Prevent internal errors in supported linked particle graphs with empty
 parent collections, and in Set Control Point Positions when an authored target
 fills a gap in the session control list. Only explicitly authored targets are

@@ -11,6 +11,7 @@ import math
 import random
 
 from particle_alpha_decay import update as fade
+from particle_axis_rotation import FUNCTION as AXIS_ROTATION, settings as axis_settings, matrix as axis_matrix, apply as rotate_buffers
 from particle_child_cp import FUNCTION as COPY_CONTROL_POINTS
 from particle_child_cp import settings as copy_settings, updates as control_updates
 from particle_chronological_emission import Burst, Continuous, strength
@@ -58,7 +59,7 @@ _INITIALIZERS = {
 _OPERATORS = {
     'Movement Basic', 'Alpha Fade and Decay', 'Lifespan Decay', 'Color Fade', 'Radius Scale',
     'Rotation Basic', ROLL_SPIN, 'Movement Lock to Control Point', COPY_CONTROL_POINTS, PLACE_CONTROLS, *RANDOM_FADES,
-    SPEED_LIMIT,
+    SPEED_LIMIT, AXIS_ROTATION,
     'Ramp Scalar Linear Simple',
 }
 
@@ -141,6 +142,7 @@ class Collection:
         self.translation_lock = None
         self.random_fades = {}
         self.roll_spins = {}
+        self.axis_rotations = {}
         self.sequence_lifetimes = None
         self.timed_color = None
         self.spatial_forces = []
@@ -319,7 +321,7 @@ class Collection:
             at_start = strength(config, 0.)
             # Only rotation blends by strength. Fade, color and radius in the
             # supported graph have unconditional dispatch.
-            if module['function'] not in ('Rotation Basic', ROLL_SPIN, PULL_FORCE, 'random force', SPEED_LIMIT) and (at_start != 1. or any(
+            if module['function'] not in ('Rotation Basic', ROLL_SPIN, AXIS_ROTATION, PULL_FORCE, 'random force', SPEED_LIMIT) and (at_start != 1. or any(
                     config.get(key, 0) for key in ('operator start fadein', 'operator start fadeout',
                                                    'operator end fadeout'))):
                 raise ValueError('Unsupported chronological operator strength')
@@ -330,6 +332,8 @@ class Collection:
                              if module['function'] == 'Ramp Scalar Linear Simple'}
         self.roll_spins = {index: spin_settings(module['parameters'])
                            for index, module in enumerate(self.operators) if module['function'] == ROLL_SPIN}
+        self.axis_rotations = {index: axis_settings(module['parameters'])
+                               for index, module in enumerate(self.operators) if module['function'] == AXIS_ROTATION}
         seed = particle_seed(descriptor, definition)
         self.rng = random.Random(seed)
         self.random_fades = {index: (RandomFade(module['function'], module['parameters']),
@@ -420,11 +424,17 @@ class Collection:
             self.birth_count += 1
             self.particles.append(state)
 
-    def _operate(self, operator_index, module, amount, points):
+    def _operate(self, operator_index, module, amount, points, orientations=None):
         clock = self.clock
         name, config = module['function'], module['parameters']
         dead = []
         active_forces = []
+        if name == AXIS_ROTATION:
+            axis = self.axis_rotations[operator_index]
+            control = min(axis['control_point'], max(points))
+            orientation = (orientations or {}).get(control)
+            rows = axis_matrix(axis, clock.interval, orientation)
+            pivot = points[control]
         if name == 'Movement Basic':
             for force, settings in self.spatial_forces:
                 fades = settings.get('strength_fades')
@@ -491,6 +501,9 @@ class Collection:
             elif name == ROLL_SPIN:
                 particle['angle'] = spin_tick(self.roll_spins[operator_index], particle['angle'],
                                               age, lifetime, clock.interval, amount)
+            elif name == AXIS_ROTATION:
+                particle['current'], particle['previous'] = rotate_buffers(
+                    rows, particle['current'], particle['previous'], pivot, amount)
         if dead:
             _compact(self.particles, dead)
         if name == 'Movement Basic' and self.collision and self.particles:
@@ -541,7 +554,9 @@ class Collection:
             self._initialize([self.clock.time] * self.initial_count, parent, points, rotation)
         self.started = True
 
-    def step(self, interval, external_points, rotation, parent=None):
+    def step(self, interval, external_points, rotation, parent=None, orientations=None):
+        if orientations is None:
+            orientations = {0: rotation}
         self.startup(external_points, rotation, parent)
         points = external_points | self.inherited_points
         if self.clock.advance(interval):
@@ -569,7 +584,7 @@ class Collection:
                         self.translation_lock.apply(self.particles, points[self.translation_lock.control_point],
                                                     self.clock.time, self.clock.interval)
                     else:
-                        self._operate(operator_index, module, amount, points)
+                        self._operate(operator_index, module, amount, points, orientations)
             if self.trails:
                 for particle in self.particles:
                     particle['position_history'].append(self.clock.time, particle['current'])
@@ -578,7 +593,7 @@ class Collection:
                     (p['identity'] for p in self.particles), (p['current'] for p in self.particles),
                     (p['previous'] for p in self.particles))
             for child in self.children:
-                child.step(interval, external_points, rotation, self)
+                child.step(interval, external_points, rotation, self, orientations)
         self.previous_points = points
 
 
@@ -627,6 +642,14 @@ class Graph:
                 ancestor = self.collections[parent]
                 placed.update(point['target'] for point in ancestor.position_controls)
                 parent = ancestor.parent
+            for config in collection.axis_rotations.values():
+                index = min(config['control_point'], max(set(points) | placed))
+                if config['local_space'] and index in placed:
+                    raise ValueError('Local axis rotation on a placed control point requires verified orientation inheritance')
+                if index not in placed:
+                    if index not in points:
+                        raise ValueError(f'Axis rotation requires missing control point {index}')
+                    self.force_control_points.add(index)
             for index in collection.birth_control_points:
                 if index not in placed:
                     if index not in points:
@@ -663,6 +686,8 @@ class Graph:
             raise ValueError('Chronological simulation requires forward time')
         if not self.host_tick and any(c.initial_count and not c.started for c in self.roots):
             origin, rotation = control(0.)
+            if isinstance(rotation, dict):
+                rotation = rotation[0]
             points = self._points(origin)
             for collection in self.roots:
                 collection.startup(points, rotation)
@@ -670,9 +695,11 @@ class Graph:
         while self.host_tick + HOST_TICKS <= target:
             self.host_tick += HOST_TICKS
             origin, rotation = control(self.host_tick / TICKS_PER_SECOND)
+            orientations = rotation if isinstance(rotation, dict) else {0: rotation}
+            rotation = orientations[0]
             points = self._points(origin)
             for collection in self.roots:
-                collection.step(HOST_INTERVAL, points, rotation)
+                collection.step(HOST_INTERVAL, points, rotation, orientations=orientations)
 
     def finished(self):
         return all(not (c.initial_count and not c.started) and not c.particles

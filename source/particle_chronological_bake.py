@@ -5,6 +5,7 @@ import math
 
 from particle_child_cp import FUNCTION as COPY_CONTROL_POINTS
 from particle_chronological import Graph, PULL_FORCE, ROLL_SPIN, TWIST_FORCE, TICKS_PER_SECOND
+from particle_axis_rotation import FUNCTION as AXIS_ROTATION
 from particle_dual_sequence import sample as sample_dual
 from particle_dual_sequence_material import UV_NAMES
 from particle_emitter_fade import KEYS as FADE_KEYS
@@ -31,6 +32,10 @@ def applicable(descriptor, segments, *, allow_pull=False, collision_trace=None, 
             or s.speed_start != 1. or s.speed_end != 1. for s in segments)):
         return False
     definitions = descriptor['definitions']
+    if any(m['function'] == AXIS_ROTATION for d in definitions for m in _active(d, 'operators')):
+        # Axis rotation changes both position buffers at its authored stage.
+        # The ordinary per-birth displacement path cannot represent this.
+        return True
     if collision_trace is not None and any(m['function'] == 'Collision via traces'
             and m['parameters'].get('collision mode', 0) in (1, 2)
             for d in definitions for m in _active(d, 'constraints')):
@@ -53,7 +58,9 @@ def _plan_for_collection(collection, material, sheet, plan):
     operators = []
     for module in modules['operators']:
         name = module['function']
-        if name == COPY_CONTROL_POINTS:
+        if name in (COPY_CONTROL_POINTS, AXIS_ROTATION):
+            # Graph validated and executes these operators. The legacy planner
+            # is used only for remaining attributes, renderer and material.
             continue
         if name in ('Rotation Basic', ROLL_SPIN):
             module = {**module, 'parameters': {key: value for key, value in module['parameters'].items()
@@ -118,6 +125,9 @@ def _prepare(graph, materials, plan):
                 record['random_alpha_fade_out'] = outgoing_fades
         if part.roll_spins:
             record['chronological_roll_spin'] = True
+        if part.axis_rotations:
+            record['chronological_axis_rotations'] = list(part.axis_rotations.values())
+            record['limitations'].append('Axis rotation updates current and previous positions in authored order; native trig-library rounding and exact Source image parity remain unverified.')
         rotation_fades = []
         for module in part.operators:
             if module['function'] != 'Rotation Basic':
@@ -307,7 +317,7 @@ def try_bake(system, descriptor, shot, scene, segments, frames, seconds, next_fr
     def sample_control(seconds):
         set_time(shot.start + seconds)
         points = {index: obj.matrix_world.translation / scale for index, obj in controls.items()}
-        return points, controls[0].matrix_world.to_quaternion().to_matrix()
+        return points, {index: obj.matrix_world.to_quaternion().to_matrix() for index, obj in controls.items()}
 
     try:
         if tint_provider is not None and not callable(getattr(tint_provider, 'at_collection_step', None)):
