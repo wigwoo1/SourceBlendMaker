@@ -19,7 +19,7 @@ This is an actively developed converter. SFM shaders, particles, timing, lightin
 
 The last reconciled installed-particle report records 2,345 visible and 3 expected-empty outcomes among 5,648 distinct definition-content variants (41.57% recorded outcome coverage), leaving 3,300 unresolved, including 2,846 built-in variants. This is not overall goal completion or proof of visual parity. Two exact built-in TF variants (rainbow arc v4A/v4B) were newly credited after eight individual branch renders across four PCF files; see [the reconciliation receipt](PARTICLE_COVERAGE_RECONCILIATION.json).
 
-Version 0.28.62 adds a supported no-trace distance-to-control-point alpha remap and ordered scalar oscillation in the chronological particle simulator. The investigation exercised axis rotation in four complete original TF `pyrotaunt_rainbow` graphs (21 or 22 graph definitions each); all four saved, reopened with packed textures, and rendered visibly. Eight v4A/v4B branch subgraphs also passed. Synthetic external control points were used, so exact SFM parity and each child’s individual visibility were not established. Line-of-sight tracing and unsupported initializer order remain gated. See [release notes](source/RELEASE_NOTES_0.28.62.txt), [axis rotation](source/PARTICLE_AXIS_ROTATION.txt), and [distance initializer](source/PARTICLE_DISTANCE_INITIALIZER.txt).
+Version 0.28.62 adds a supported no-trace distance-to-control-point alpha remap and ordered scalar oscillation in the chronological particle simulator. The investigation exercised axis rotation in four complete original TF `pyrotaunt_rainbow` graphs (21 or 22 graph definitions each); all four saved, reopened with packed textures, and rendered visibly. Eight v4A/v4B branch subgraphs also passed. Synthetic external control points were used, so exact SFM parity and each childï¿½s individual visibility were not established. Line-of-sight tracing and unsupported initializer order remain gated. See [release notes](source/RELEASE_NOTES_0.28.62.txt), [axis rotation](source/PARTICLE_AXIS_ROTATION.txt), and [distance initializer](source/PARTICLE_DISTANCE_INITIALIZER.txt).
 
 Build validation included 1,171 Blender regression tests plus four GUI-focused tests, and source compilation. These results do not establish compatibility for every particle in an SFM installation. See [build validation](BUILD_VALIDATION.json).
 
@@ -27,7 +27,7 @@ Build validation included 1,171 Blender regression tests plus four GUI-focused t
 
 You must supply your own Source Filmmaker installation and required assets. Original game files, workshop assets, personal sessions and converted projects are not included.
 
-The project uses a modified vendored copy of [SourceIO](https://github.com/REDxEYE/SourceIO), retaining upstream license notices. The DMX parser retains Tom Edwards’s MIT notice.
+The project uses a modified vendored copy of [SourceIO](https://github.com/REDxEYE/SourceIO), retaining upstream license notices. The DMX parser retains Tom Edwardsï¿½s MIT notice.
 
 ## Source and building
 
@@ -47,3 +47,4 @@ The result is `dist/SourceBlendMaker/`. Keep the executable, scripts, dependenci
 ## Publishing
 
 Windows ZIPs are distributed as GitHub release assets, not committed into Git history. The repository intentionally excludes local settings, user sessions, SFM/game/workshop assets and generated converted projects. Bundled `.blend` files under SourceIO are upstream shader-library resources, not user projects.
+

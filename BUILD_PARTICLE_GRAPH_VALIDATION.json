@@ -616,6 +616,7 @@
     "new_exact_variants": 2,
     "basis": "Two built-in TF variants (v4A and v4B); repeated across four PCF files, so eight individual branch checks reconcile to two content hashes.",
     "source_visual_parity_verified": false,
-    "receipt": "PARTICLE_COVERAGE_RECONCILIATION.json"
+    "eight_individual_branch_tests": 8,
+    "reconciliation_receipt": "PARTICLE_COVERAGE_RECONCILIATION.json"
   }
 }
