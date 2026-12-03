@@ -1,3 +1,10 @@
+0.28.59: Prevent internal errors in supported linked particle graphs with empty
+parent collections, and in Set Control Point Positions when an authored target
+fills a gap in the session control list. Only explicitly authored targets are
+created; unrelated imported controls are preserved. Reconvert to apply these
+fixes. Axis rotation and other unsupported operators remain unsupported.
+See RELEASE_NOTES_0.28.59.txt for validation scope and remaining limitations.
+
 0.28.58 resource fix: When a recorded particle-file reference is missing or
 outdated, a successful fallback lookup now also packs the actual resolved PCF.
 The original reference and its warning remain in the report. A short DMX test

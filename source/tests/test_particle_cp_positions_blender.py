@@ -14,6 +14,38 @@ except ImportError:
 
 @unittest.skipIf(bpy is None, "Run this transform test with Blender's Python")
 class ControlPointPositionTransformTests(unittest.TestCase):
+    def test_authored_positions_fill_sparse_slots_and_keep_other_controls(self):
+        from particle_cp_positions import overlay
+        root=bpy.data.objects.new('Sparse control origin',None)
+        existing=bpy.data.objects.new('Existing external control three',None)
+        bpy.context.scene.collection.objects.link(root)
+        bpy.context.scene.collection.objects.link(existing)
+        try:
+            root.location=(2.,3.,4.);existing.location=(8.,9.,10.)
+            bpy.context.view_layer.update()
+            definition={'name':'sparse-control-fixture','modules':{'operators':[{
+                'function':'Set Control Point Positions','parameters':{
+                    'First Control Point Number':1,'First Control Point Parent':0,
+                    'First Control Point Location':[0.,128.,0.],
+                    'Second Control Point Number':2,'Second Control Point Parent':0,
+                    'Second Control Point Location':[0.,-128.,0.]}}]}}
+            external={'id':'external3'}
+            descriptor={'control_points':[{'id':'origin0'},None,None,external]}
+            controls,_=overlay(definition,descriptor,{'origin0':root,'external3':existing},.0254,bpy.context.scene)
+            for index,sign in ((1,1),(2,-1)):
+                binding=descriptor['control_points'][index]
+                self.assertEqual(binding['generated_by'],'Set Control Point Positions')
+                point=controls[binding['id']].matrix_world.translation
+                self.assertAlmostEqual(point.x,2.,places=5)
+                self.assertAlmostEqual(point.y,3.+sign*128*.0254,places=5)
+                self.assertAlmostEqual(point.z,4.,places=5)
+            self.assertIs(descriptor['control_points'][3],external)
+            self.assertIs(controls['external3'],existing)
+            self.assertEqual(tuple(existing.location),(8.,9.,10.))
+        finally:
+            bpy.data.objects.remove(root,do_unlink=True)
+            bpy.data.objects.remove(existing,do_unlink=True)
+
     def test_local_offset_follows_animated_origin_transform(self):
         from particle_cp_positions import overlay
 

@@ -1,44 +1,46 @@
 {
-  "version": "0.28.58",
-  "zip": "SourceBlendMaker-Windows-0.28.58.zip",
-  "zip_sha256": "9a0900da8a5b945fc180de3932129ffffe4821e8afe66eb55dc4fac21f88ca66",
-  "zip_bytes": 20470073,
+  "version": "0.28.59",
+  "zip": "SourceBlendMaker-Windows-0.28.59.zip",
+  "zip_sha256": "9c30b4f14e39674ee5cc4910af5b8844aa2de4909f3403ef46354097ef71b90c",
+  "zip_bytes": 20472865,
   "zip_crc_verified": true,
-  "matched_source_files": 877,
+  "matched_source_files": 878,
   "gui_startup_verified": true,
   "source_tests": {
-    "total": 1122,
-    "passed": 1056,
-    "skipped": 66,
+    "total": 1125,
+    "passed": 1058,
+    "skipped": 67,
     "failures": 0
   },
   "extracted_tests": {
-    "total": 1122,
-    "passed": 1056,
-    "skipped": 66,
+    "total": 1125,
+    "passed": 1058,
+    "skipped": 67,
     "failures": 0
   },
-  "native_checks": [
-    {
-      "effect": "electrocuted_gibbed_blue_flash",
-      "frame_meshes": 27,
-      "native_save_reopen": true,
-      "packed_textures": true,
-      "original_pcf_bytes_verified": true,
-      "visible_render_pixels": 3021
+  "native_checks": {
+    "focused_tests": {
+      "total": 5,
+      "passed": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
     },
-    {
-      "effect": "paint_splat_bounce_01",
-      "frame_meshes": 23,
+    "original_graph": {
+      "effect": "fireSmoke_collumnP",
+      "graph_instances": 8,
+      "empty_parent_and_active_children_verified": true,
       "native_save_reopen": true,
       "packed_textures": true,
-      "original_pcf_bytes_verified": true,
-      "visible_render_pixels": 4159
-    }
-  ],
-  "particle_output_coverage_percent": 40.95,
-  "unresolved_particle_variants": 3335,
-  "unresolved_builtin_variants": 2876,
+      "original_pcf_bytes_unchanged": true,
+      "visible_render_pixels": 5176
+    },
+    "original_sparse_operator_verified": true,
+    "extracted_module_origins_verified": true
+  },
+  "particle_output_coverage_percent": 41.36,
+  "unresolved_particle_variants": 3312,
+  "unresolved_builtin_variants": 2856,
   "source_visual_parity_verified": false,
-  "scope": "Package startup, source hashes, extracted tests and two short native conversions; not overall converter completion."
+  "scope": "Maintenance fixes: GUI startup, staged hashes, source/extracted tests, native transforms, original sparse operator and one unchanged eight-instance graph. Historical coverage is not an all-effects current-build retest."
 }

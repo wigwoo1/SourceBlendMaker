@@ -490,3 +490,57 @@ and 2,884 built-in variants still lacking an output record. Historical output
 records are not all current-build retests. Model/parent contexts, more collision
 behavior, CPU zero-lifetime texture handling, texture frame blending and direct
 SFM visual comparisons remain unfinished.
+
+### Original parent contexts and empty collections (development after 0.28.58)
+
+An inventory audit found 340 unresolved variants with a parent-position
+initializer. Original PCF links provide parent contexts for 314 of them, across
+212 distinct root graphs. Preflight alone adds no output evidence. Sixteen
+complete graphs passed native bake, packed-texture save/reopen and reviewed
+renders; isolating their original components adds 16 distinct variant records.
+All 45 full/root/component images were reviewed. Two attempted graphs remain
+uncredited because children produced no geometry or force combinations remain
+unsupported. No parent simulation or PCF modules were invented for these tests.
+
+Empty collections with no emitter or a zero-rate emitter returned before setting
+their operator/force lists, which caused reporting to raise an internal error.
+Those lists now start empty; active parsing still replaces them. Two regressions
+cover zero births, empty records, placement metadata and active-child traversal.
+The full suite passes 1,124 tests (1,058 passed, 66 skipped). The eight-instance
+recorded smoke-buffer regression retains identical positions and birth counts.
+The affected complete DX80 smoke graph also rendered after the fix. This is not
+proof of Source renderer or random-stream parity. See
+`diagnostics/original_parent_context_validation_20261202.json`.
+
+The latest published build remains 0.28.58. This bookkeeping correction and its
+new regression tests are in development source and have not yet been packaged.
+
+### Ordinary parent graph audit and sparse authored controls (development)
+
+All 86 ordinary-bake original parent contexts were tested with their detected
+options; material inspection added the spline option for 12 cases. Seven full
+graphs passed save/reopen, packed textures and reviewed full/component output,
+adding seven component variants. Two dark parent roots were measured against
+two matching empty-background renders. The empty renders agreed at the visibility
+threshold; background brightness alone never counted as particle presence. A
+third faint root stayed below threshold and received no new credit.
+
+`Set Control Point Positions` now fills an authored target slot when the slot is
+`None` inside an otherwise populated control array. It uses the same generated
+binding format as a target beyond the end of the array. Unrelated controls and
+the original imported objects remain unchanged. Three Blender transform tests
+pass, including the new sparse-slot regression; the exact original rainbow
+operator was checked before and after the correction. All four affected rainbow
+graphs advance past the internal error but retain unsupported motion features.
+
+Six additional context tests supplied independent RGB data controls for CP9/10.
+They passed the missing-input checks but still fail distance-remapping or
+attachment gates; they earn no output credit. Full suite: 1,125 tests, 1,058
+passed and 67 skipped outside Blender. See
+`diagnostics/ordinary_parent_context_validation_20261202.json` for all original
+results and scoped follow-ups. No shader or authored PCF module was removed.
+
+Movement Rotate Particle Around Axis, rotated/locked motion, distance constraints,
+some noise and force timing still require implementation or native verification.
+Source random streams and direct SFM image parity remain unverified. No new ZIP
+was produced by this audit; the latest published release remains 0.28.58.

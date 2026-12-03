@@ -1,11 +1,20 @@
-Current development evidence (2026-12-02): 2,310 visible plus three expected-empty
-outcomes across 5,648 installed definition variants (40.95%). There are 3,335
-variants without an output outcome, including 2,876 built-in variants. These
+Current development evidence (2026-12-02): 2,333 visible plus three expected-empty
+outcomes across 5,648 installed definition variants (41.36%). There are 3,312
+variants without an output outcome, including 2,856 built-in variants. These
 records include historical builds; they are not all current-build retests or
 proof of SFM visual parity. Overall goal completion remains unmeasured.
 Latest receipts: diagnostics/spritecard_fit_remaining_validation_20261202.json
 (51 exact graphs) and diagnostics/spritecard_pull_options_validation_20261202.json
 (nine more exact graphs, ten preserved rejections and a normal DMX resource test).
+The parent-context follow-up in diagnostics/original_parent_context_validation_20261202.json
+adds 16 exact component variants visibly rendered inside their original complete
+parent graphs. Its empty-collection reporting fix is newer than the published
+0.28.58 ZIP; the released ZIP's validation remains a separate frozen snapshot.
+The ordinary-bake follow-up in diagnostics/ordinary_parent_context_validation_20261202.json
+tests all 86 remaining ordinary parent contexts and adds seven component variants.
+Seven full graphs passed; two dark parent roots needed comparison against matching
+empty-background renders. Unsupported combinations and faint output remain
+uncredited. The sparse-control binding fix is also development source only.
 The authoritative current totals are in
 diagnostics/current_F_particle_full_scope_summary_20261014.json.
 

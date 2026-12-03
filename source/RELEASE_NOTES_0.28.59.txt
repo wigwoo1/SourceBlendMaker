@@ -1,0 +1,32 @@
+SourceBlendMaker 0.28.59
+
+This maintenance release includes two particle-import crash fixes. Reconvert a
+session to apply them to an existing exported project.
+
+- Empty collections remain valid parents in supported linked particle graphs.
+  Collections with no active birth source now retain empty operator/force lists
+  for reporting and child traversal instead of raising an internal error.
+- Set Control Point Positions can fill a missing slot inside a sparse session
+  control list. Generated controls use the operator's authored positions and
+  existing transform rules. Unrelated imported controls remain unchanged.
+
+Source tests: 1,125 total, 1,058 passed and 67 skipped outside Blender. Release
+verification separately checks the extracted executable, staged source hashes,
+Blender control transforms and original installed particle definitions. See the
+release validation JSON for the actual checks completed on the final package.
+
+Recorded installed-particle outcomes: 2,333 visible plus three expected-empty of
+5,648 distinct definition-content variants (41.36%). There are 3,312 unresolved
+variants, including 2,856 built-in variants. These counts include historical
+diagnostic builds; they are not a claim that all variants were retested in this
+release, that output exactly matches SFM, or that the overall goal is complete.
+
+Original-graph diagnostics since 0.28.58 added 23 distinct output credits, using
+unchanged installed definitions and explicit diagnostic contexts. Broad scene
+support and visual matching remain unfinished. In particular, native axis
+rotation, several other operators and unsupported feature combinations remain
+reported as unsupported. These fixes do not bypass those checks.
+
+All earlier features remain included, including model/bone/facial keyframe-rate
+sampling with interpolation at the original playback rate. Particle geometry
+sampling is separate and holds geometry between samples.

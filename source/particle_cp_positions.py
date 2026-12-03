@@ -182,6 +182,10 @@ def overlay(definition, descriptor, control_objects, scale, scene=None):
             identity = f"{origin_id}:set-control-point:{index}"
             points.append({"id": identity, "name": f"controlPoint{index}",
                            "type": "DmeTransform", "generated_by": "Set Control Point Positions"})
+        if points[target] is None:
+            identity = f"{origin_id}:set-control-point:{target}"
+            points[target] = {"id": identity, "name": f"controlPoint{target}",
+                              "type": "DmeTransform", "generated_by": "Set Control Point Positions"}
         identity = points[target].get("id")
         result[identity] = _ControlPointView(
             f"{definition.get('name', 'particle')} CP{target}", origin,

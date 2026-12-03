@@ -133,6 +133,10 @@ class Collection:
         self.inherited_points = {}
         self.snapshot = None
         self.emitter = None
+        # Empty/no-rate collections still participate in graph reporting and
+        # child traversal, even when initializer/operator parsing is skipped.
+        self.operators = []
+        self.forces = []
         self.parent_initializer = None
         self.translation_lock = None
         self.random_fades = {}
